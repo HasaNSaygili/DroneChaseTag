@@ -1,3 +1,7 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
 # Drone Chase Tag — proje bağlamı
 
 İki simüle drone, World Chase Tag (WCT) kurallarıyla engelli bir arenada 1'e 1 ebelemece oynuyor ve
@@ -11,6 +15,7 @@ yerelde, `.gitignore`'da. Commit e-postası GitHub noreply adresi (yerel git con
 - Amaç RL'i **öğrenmek**. Yeni bir kavram (PPO, GAE, self-play, PFSP...) koda girerken 2–3 cümleyle ne
   olduğunu ve neden gerektiğini anlat. Kodu açıklamalı yaz, sihirli kısım bırakma.
 - Kararı kullanıcıya ait olan şeyleri (kurallar, ablasyon seçimi, kapsam) değiştirmeden önce sor.
+- Önemli bir karar alındığında veya ayar değiştiğinde, oturum sonunda **Mevcut durum** bölümünü güncelle.
 
 ## Takvim (sabit)
 | Tarih | İş |
@@ -79,88 +84,111 @@ Final makalesinde **en az bir ablasyon** zorunlu. Not ağırlığı %25.
   (8) görüş hattı merkezden merkeze vs çok noktalı (rakip kürenin merkezi + yüzeyde 6 nokta; biri açıksa görünür).
 
 ## Mevcut durum
-- 2026-11-15: implementasyon **sıfırdan** yazılıyor (kurallar ve yöntem kararları aynı kalıyor).
-  Eski prototip referans olarak `drone_chase_tag_baslangic/handoff/src/chase_tag_prototype.py`'de
-  (git'e girmiyor). Körü körüne kopyalama; aşağıdaki sorunlu noktaları yeniden düşün.
-- Eski CPU ön sonucu (elle yazılmış rakipler, 64 arena): ebeleme oranı engel 0 → %100, 4 → %90,
-  8 → %54. Küçük örnek; eski koddan, yeni kodla tekrarlanmalı.
-- Prototipte bulunan sorunlar (yeni kodda çözülecek):
-  - Başlangıç noktası bir kutunun içine düşebiliyordu (kutular 0,6 m'ye kadar uzanıyor, başlangıç 0,6 ± 0,25).
-  - Bağlantılılık kontrolü yok (kapalı cep → kaçan bedavaya kazanır).
-  - Elle yazılmış kovalayan rakibi kaybedince son görüldüğü yerde bekliyor (arama yok).
-  - Sadece kutu engel; proposal silindir de diyor.
-- A100 hız testi yapıldı (2026-11-15): 32768 dünyada ~1,06 M adım/s; eğitimde 16384 × 64 ile ~1,9 M adım/s
-  (1e9 adım ≈ 10–16 dk). Bütçe rahat.
-- Yazılanlar (testli): `rules.py`, `arenas.py`, `geometry.py`, `env.py`, `scripted.py`, `play.py`, `viewer.py`,
-  `ppo.py`; scriptler `scripts/` (train, watch_policy, watch_match, scripted_match, speedtest); notebook'lar
-  `notebooks/train.ipynb` (Drive'a yazar, checkpoint'ten devam eder) ve `speedtest.ipynb`.
-- PPO doğrulandı (2026-11-16): kovalayan vs OPEN kaçanı, boş arena, opp_crash_reward=0 → 500 M adımda
-  ebeleme %99,4, 4,1 s (bkz. LOG). WCT kuralıyla (opp_crash_reward=1) ise reward hacking: ajan OPEN kaçanını
-  dikey rezonansla yere düşürmeyi öğrendi (ebeleme %0). Kaçan doğrulaması da başarılı (2026-11-16): elle
-  yazılmış kovalayana karşı süre doldu %99,8 (γ 0,998); taktik: çoğunlukla dikey düzlemde daire çizme
-  (saf takibe karşı bilinen kaçış).
-- Self-play (`selfplay.py`, 2026-11-19): sırayla eğitim; sıra değişimi = EN SON rakibe karşı kazanma ≥ %60,
-  en az 20 M, en fazla 100 M adım; kazanma oranı **ayrı kontrol maçlarıyla** ölçülür (2026-11-21'den beri: 4096 maç
-  baştan sona, her 5 M adımda). Eski ölçü (son 5 turda biten eğitim maçları) senkron başlangıç yüzünden yanlıydı:
-  süre dolan maçlar aynı turda bitip kaçanın oranını şişiriyordu; sp-* koşularının (fix2 öncesi) oranları buna tabi; rakip seçimi %50 en son + %50 PFSP (1−x)²; havuzda sadece öğrenen politikalar;
-  WCT kuralı; SABİT öğrenme oranı; 8 blok; ilerleme Elo ile.
-- Elo (`eval.py` + `scripts/elo.py`, 2026-11-21): round-robin, her kovalayan sürümü × her kaçan sürümü, çift başına
-  256 maç baştan sona, iki taraf olasılıklı (eğitimdeki gibi; `--deterministic` seçeneği var), görülmemiş arenalar
-  (seed + 999); puan Bradley–Terry (en çok olabilirlik, sanal yarım maç önseli, ortalama 1000). Çıktı `<koşu>/elo/`.
-  CPU'da 11 × 11 × 256 maç ≈ 9 dk (Colab gerekmez).
-- Self-play sonuçları (ayrıntı LOG): sp-empty-s0 → kovalayan baskın, kaçanın std'si 0,03'e çöktü.
-  sp-empty-ent-s0 (ent_coef 0,003) → denge değişti, kaçan %15–61 (oranlar şişirilmiş, yukarıya bak); ASIL neden keşfin çökmesiydi (önceki "oyunun
-  yapısı" yorumu yanlıştı). sp-faz1-s0 → BAŞARISIZ: drone'lar 1,2 milyar adım engellere çarptı.
-- **Doyma kusuru (2026-11-20):** aktörün eylem ortalaması sınırsızdı; boş arenada ~4,5'e kaydı, ortam boyu 1'e
-  kırptığı için denemeler aynı eyleme dönüşüp öğrenme duruyordu. Düzeltme: `ppo.actor_dist` ortalamayı tanh ile
-  sınırlar (`squash_mean=True`, varsayılan). 1–6 numaralı koşuların politikaları doymuş; onları squash'lı koda
-  başlangıç olarak VERME (tanh'ın düz bölgesinde kalırlar). Eski koşular `squash_mean` anahtarı olmadan, False ile
-  değerlendirilir (watch_policy bunu yapıyor). Tanı: `scripts/check_saturation.py`.
-- Entropi taraması (sweep-ent-chaser-faz1, 2026-11-20): ent 0–0,002 iyi ve birbirine yakın (ebeleme ~%30),
-  ≥ 0,004 zararlı (std sınırsız büyüyor). Gaz pedalı çözülmüş. Yeni darboğaz: kovalayan rakibi görüş hattından
-  kaybedince arayamıyor (süre dolan maçlarda rakip %14 görünür). Seçilen entropi 0,001.
-- Gözlem taraması (sweep-obs-chaser-faz1, 2026-11-21): maskeli 1,5 milyar adım → ebeleme **%82** (5,2 s); tam gözlem
-  500 M → %22. Darboğaz görüş/hafıza DEĞİL, eğitim süresiydi (500 M'lik koşularda lr 500 M'de 0'a inip öğrenmeyi
-  kesiyordu). Engelli arenada temel koşular 1,5 milyar adım olmalı. Hafıza (GRU) şimdilik gerekmiyor; ablasyon 5 olarak kalır.
-- sweep-base-empty (2026-11-21): düzeltilmiş kodla kovalayan %99,6 (2,9 s), kaçan %100 → 1. adım tamam.
-  sp-empty-fix-s0: dengeli (gerçek oran kaçan ~%50, kovalayan ~%65), std çökmedi; ama sıra değişimi ölçüsü yanlıydı →
-  tekrar: sp-empty-fix2-s0 (kontrol maçlı) → taraflar sırayla birbirini yeniyor; Elo: döngü YOK, gerçek ilerleme
-  (her sürüm rakibin önceki bütün sürümlerini yener; kovalayan 626 → 1550, kaçan 84 → 1669; eğri düzleşmedi,
-  20 nesilde yakınsamadı). 2. adım tamam: boş arena bitti, engelsiz kıyas noktası bu koşu.
-- sweep-base-faz1 (2026-11-22, 3. adım tamam): engelli temel, 1,5 milyar adım. Kovalayan vs OPEN 3 seed %82 / 78 / 83
-  (tutarlı). Kaçan vs elle yazılmış kovalayan: s0 %61, s1 %54 süre doldu, **s2 hiç öğrenemedi (%1)**: seyrek ödülde keşif
-  şansa bağlı; s2 olduğu gibi bırakıldı (kullanıcı kararı), raporda "3 seed'in 2'si". Öğrenen kaçanlar kovalayanı ~%20
-  engele çarptırıyor. Videolar (1'er maç): temel kaçanlar engelleri KULLANMIYOR, ana taktik yine daire çizmek;
-  engel kullanımı self-play'de çıkarsa ana bulgu o olur. Self-play başlangıcı: kaçan s0. Elle yazılmış kovalayan yavaş: kaçan koşusu
-  A100'de 0,62 M adım/s (~40 dk), L4'te 0,14 (~3 sa).
-- Engelli self-play düzeltmeleri (2026-11-22, ayrıntı LOG): kovalayan çöküşü = aşırı büyük PPO güncellemeleri →
-  self-play'de **lr 1e-4 + warmup_steps=100** (KL freni target_kl denendi, Adam momentumuyla kötü etkileşti, kullanılmıyor).
-  Kaçanın keşif çöküşü (std 0,064 → 0,028, kovalayan baskın) → **evader_init_std=0.2** (sp-faz1-evstd-s0: denge iki
-  yönlü); kaçana entropi bonusu (event) etkisiz. Sensör kör noktası yok (diag-rays).
-- Taktik bulguları (karar 2026-11-22: HATA DEĞİL, bulgu ve öğrenilmiş yol olarak kalıyor, kural değişmiyor): kaçan
-  sınırı sığınak yapıyor: boş arenada zemine (~0,2 m), engelli arenada tavana (~1,88 m) yapışıp son anda yana kaçıyor;
-  kovalayan sınıra ~0,45 m'den fazla yaklaşmıyor, ıskalıyor. Engelli kaçan engelleri KULLANMIYOR. Sınırlılık:
-  simülatörde zemin/tavan etkisi muhtemelen yok.
-- **Unutma sorunu (2026-11-22):** boş arena self-play ajanları elle yazılmış rakiplere karşı çöktü (kovalayan vs OPEN
-  %99,6 → %54,5; kaçan vs elle yazılmış kovalayan %100 → %0, ilk nesilde). Elo sadece havuzun içini ölçtüğü için
-  görmedi. Unutma testi (`scripts/vs_scripted.py`) her self-play koşusunun standart değerlendirmesi olacak.
-- **Ağır hesaplar Colab'da:** Elo, unutma testi, analiz, video yerelde CPU'da KOŞULMAZ; notebook hazırlanır, kullanıcı koşar.
-- Sıra (adım adım, kullanıcı isteği 2026-11-21): (1) `sweep-base-empty` boş arena temeli düzeltilmiş kodla →
-  (2) boş arena self-play → (3) `sweep-base-faz1` engelli temel → (4) engelli self-play; eval.py (Elo).
-  Engelli temel ajanlar **sıfırdan** eğitilir, boş arena ajanından devam ettirilmez (karar 2026-11-21: kanıtlanmış ve
-  engelli/engelsiz karşılaştırmasını temiz tutar). Eski `ppo-chaser-faz1-s0` / `ppo-evader-faz1-s0` notebook'ları geçersiz.
-- Üç doğrulama koşusunun dosyaları `experiments/<koşu>/` altında (Drive'dan indirildi). Ara rapor sunumu
-  (16 slayt, Türkçe): claude.ai artifact PiPxbcF9gQQyD67yDuMcwh; eğriler `scripts/plot_curves.py` ile.
-- Elle yazılmış rakipler: kovalayan = harita bilir, rakibi görüş hattıyla görür, ızgarada en kısa yol
-  (dalga yayılımı), kaybedince tahmin + rastgele arama. Kaçan = OPEN'ın kodundaki potansiyel alan (bkz.
-  literatür notları bölüm 5). İkisinin üstünde gecikme bilen fren filtresi (TAU 0,15 s, a 3 m/s²).
-  CPU ön sonucu (32 arena, 1500 adım, faz 1; koşu kaydı yok, duman testi): ebeleme %89 / %90 / %82,
-  kaçan çarptı %0 / %8 / %12 (0 / 4 / 8 engel). OPEN kaçanı engellerden faydalanamıyor (saklanmıyor).
-- Literatür notlarındaki KTH bölümünde p\_old = 0,75 ve PPO tablosu makalede bulunamadı (repo 404);
-  not düşüldü, makaleye oradan sayı aktarılmadan kontrol edilmeli.
-- Arena yoğunluğu: 8 engel alanın sadece %10–15'ini kaplıyor (seyrek). Kaplama oranıyla ayarlama ve
-  faz 3'te tam boy payını artırma fikri var; maçları izledikten sonra karar verilecek.
-- Yerel ortam: `.venv` (Python 3.12, `pip install -e .`), testler `.venv\Scripts\python.exe -m pytest tests`.
+Burada sadece **kararlar ve geçerli ayarlar** var. Deney sayıları burada yok: her koşunun ayarı ve sonucu
+`experiments/LOG.md`'de (parantezdeki koşu adıyla ara). Ertelenen işler `eksik.md`'de (biri yapılınca oradan
+silinir, sonucu LOG'a yazılır).
+
+### Nerede kaldık (2026-11-23)
+- Sıra (kullanıcı isteği 2026-11-21): (1) boş arena temeli ✅ (`sweep-base-empty`) → (2) boş arena self-play ✅ →
+  (3) engelli temel ✅ (`sweep-base-faz1`) → (4) engelli self-play: son ayar değerlendiriliyor.
+- **Ortak son ayar adayı** (iki arenada): evader_min_std 0,1 + anchor_blocks 2 → `sp-empty-anchor2-floor-s0`,
+  `sp-faz1-anchor2-floor-s0`. Değerlendirmeleri bekliyor: `eval-*` ve `watch-*` notebook'ları hazır (LOG'da "başlatılacak").
+- Engelsiz kıyas noktası (karar 2026-11-21): `sp-empty-fix2-s0` (çapa ve alt sınır öncesi koşu).
+
+### Geçerli self-play ayarları
+Koddaki varsayılanlar eski koşular tekrar üretilebilsin diye eski değerlerde duruyor (ör. `lr=3e-4`,
+`anchor_blocks=0`); geçerli değerler notebook'taki `RUNS` config'iyle verilir:
+- Taraflar sırayla eğitilir. Sıra değişimi: EN SON rakibe karşı kazanma ≥ %60, en az 20 M, en fazla 100 M adım.
+  Kazanma oranı **ayrı kontrol maçlarıyla** ölçülür (4096 maç baştan sona, her 5 M adımda; 2026-11-21). Eski ölçü
+  (son 5 turda biten eğitim maçları) senkron başlangıç yüzünden kaçanın oranını şişiriyordu; fix2 öncesi sp-* oranları buna tabi.
+- 8 blok: en son rakip + PFSP (1−x)² + çapa. Havuzda sadece öğrenen politikalar. WCT kuralı. SABİT öğrenme oranı.
+- `lr=1e-4`, `warmup_steps=100`: kovalayan çöküşünün sebebi aşırı büyük PPO güncellemeleriydi. `target_kl` denendi,
+  Adam momentumuyla kötü etkileşti, kullanılmıyor (`sp-*-kl-s0`, `sp-*-lr1e4-s0`).
+- `ent_coef=0.001` (0–0,002 iyi, ≥ 0,004 zararlı: `sweep-ent-chaser-faz1`). Kaçana ayrı entropi bonusu etkisiz (`sp-faz1-event-s0`).
+- `evader_init_std=0.2`: self-play başında kaçanın keşfi çöküyordu (`sp-faz1-evstd-s0`).
+- `evader_min_std=0.1` (2026-11-23): kaçanın std'sine alt sınır. Boş arenada dengeyi düzeltti, engelli arenada
+  sonucu değiştirmedi (`sp-*-anchor*-floor-s0`).
+- `anchor_blocks=2` (çapa, 2026-11-22/23): 8 bloğun son 2'si hep elle yazılmış rakiple oynar (kovalayan öğrenirken
+  OPEN, kaçan öğrenirken elle yazılmış kovalayan). Çapa maçında rakip çarpması ödülsüz (`anchor_opp_crash_reward=0`).
+  Çapa blokları PFSP'ye girmez; kontrol maçları ve Elo değişmez. Neden: unutma (aşağıda). 1/8 çapa yetmedi.
+  Ödünleşim: çapa payı arttıkça kaçan elle yazılmış rakibi korur ama öğrenilmiş rakiplere karşı biraz zayıflar.
+- Başlangıç havuzu = temel ajanlar: boş arenada `ppo-chaser-empty-fix-s0` / `ppo-evader-empty-fix-s0`, engelli
+  arenada `ppo-chaser-faz1-long` / `ppo-evader-faz1-long-s0`.
+
+### Temel (tek taraflı) eğitim kararları
+- Engelli temel koşular 1,5 milyar adım: 500 M'lik koşularda lr 0'a inip öğrenmeyi kesiyordu. Darboğaz görüş/hafıza
+  değil, eğitim süresiydi; GRU şimdilik gerekmiyor, ablasyon 5 olarak kalır (`sweep-obs-chaser-faz1`).
+- Engelli temel ajanlar **sıfırdan** eğitilir, boş arena ajanından devam ettirilmez (karar 2026-11-21: engelli/engelsiz
+  karşılaştırmasını temiz tutar). Eski `ppo-chaser-faz1-s0` / `ppo-evader-faz1-s0` notebook'ları geçersiz.
+- Elle yazılmış kaçana karşı WCT kuralıyla (opp_crash_reward=1) reward hacking: kovalayan OPEN'ı dikey rezonansla
+  yere düşürmeyi öğrendi (`ppo-chaser-empty-s0`). Doğrulama koşuları opp_crash_reward=0 ile yapıldı.
+- `sweep-base-faz1` kaçan s2 hiç öğrenemedi (seyrek ödülde keşif şansa bağlı); olduğu gibi bırakıldı (kullanıcı
+  kararı), raporda "3 seed'in 2'si". Self-play başlangıcı kaçan s0.
+
+### Bilinen tuzaklar
+- **Doyma kusuru (2026-11-20):** aktörün eylem ortalaması sınırsızdı, ortam 1'e kırptığı için öğrenme duruyordu.
+  Düzeltme: `ppo.actor_dist` ortalamayı tanh ile sınırlar (`squash_mean=True`, varsayılan). 1–6 numaralı koşuların
+  politikaları doymuş; onları squash'lı koda başlangıç olarak VERME. Eski koşular `squash_mean` anahtarı olmadan,
+  False ile değerlendirilir (watch_policy bunu yapıyor). Tanı: `scripts/check_saturation.py`.
+- **Unutma (2026-11-22):** self-play ajanları elle yazılmış rakiplere karşı çöküyor; Elo bunu görmez çünkü sadece
+  havuzun içini ölçüyor (`forget-empty`). Bu yüzden her self-play koşusunun standart değerlendirmesi: Elo + unutma
+  testi (`scripts/vs_scripted.py`, gürültüsüz ve olasılıklı) + kovalayanlar için görülmemiş rakip `open_mem` (hafızalı OPEN).
+- Elle yazılmış kovalayan yavaş: ona karşı eğitilen kaçan koşuları çok daha uzun sürer (`sweep-base-faz1`).
+- Sensör kör noktası yok (`diag-rays`).
+
+### Taktik bulguları (karar 2026-11-22: HATA DEĞİL, bulgu olarak raporlanır, kural değişmiyor)
+- Çapasız: kaçan sınırı sığınak yapıyor (boş arenada zemine, engelli arenada tavana yapışıp son anda yana kaçıyor);
+  kovalayan sınıra belli bir mesafeden fazla yaklaşmıyor, ıskalıyor. Engeller kullanılmıyor (`near-miss-*`).
+- Çapalı: sınır sığınağı bırakıldı. Engelli arenada engel arkasına saklanma ve engel çevresinde dönme ilk kez
+  görüldü: taktik analizi adayı (WCT 'idling', 'Benny Hill') (`watch-*-anchor*`).
+- Sınırlılık: simülatörde zemin/tavan etkisi muhtemelen yok → makalede yazılacak.
+
+### Araçlar ve diğer kararlar
+- **Ağır hesaplar Colab'da:** Elo, unutma testi, analiz, video yerelde CPU'da KOŞULMAZ; notebook hazırlanır
+  (`eval-<koşu>`, `watch-<koşu>`), kullanıcı koşar.
+- Elo (`eval.py` + `scripts/elo.py`): round-robin, her kovalayan sürümü × her kaçan sürümü, çift başına 256 maç baştan
+  sona, iki taraf olasılıklı (`--deterministic` seçeneği var), görülmemiş arenalar (seed + 999); puan Bradley–Terry
+  (en çok olabilirlik, sanal yarım maç önseli, ortalama 1000). Çıktı `<koşu>/elo/`.
+- Elle yazılmış rakipler: kovalayan = harita bilir, rakibi görüş hattıyla görür, ızgarada en kısa yol (dalga yayılımı),
+  kaybedince tahmin + rastgele arama. Kaçan = OPEN'ın kodundaki potansiyel alan (literatür notları bölüm 5); `open_mem`
+  hafızalı sürümü. İkisinin üstünde gecikme bilen fren filtresi (TAU 0,15 s, a 3 m/s²). OPEN kaçanı engellerden
+  faydalanamıyor (saklanmıyor). CPU ön sonucu (32 arena, 1500 adım, faz 1; LOG'da kaydı yok, duman testi): ebeleme
+  %89 / %90 / %82, kaçan çarptı %0 / %8 / %12 (0 / 4 / 8 engel).
+- Eski prototip (`drone_chase_tag_baslangic/handoff/src/chase_tag_prototype.py`, git'e girmiyor) sadece referans;
+  sorunları (başlangıcın engele düşmesi, bağlantılılık, aramasız kovalayan, silindir yok) yeni kodda çözüldü.
+- Ara rapor sunumu (16 slayt, Türkçe): claude.ai artifact PiPxbcF9gQQyD67yDuMcwh; eğriler `scripts/plot_curves.py` ile.
+
+### Açık konular
+- Literatür notlarındaki KTH bölümünde p\_old = 0,75 ve PPO tablosu makalede bulunamadı (repo 404); makaleye
+  oradan sayı aktarılmadan kontrol edilmeli.
+- Arena yoğunluğu: 8 engel alanın sadece %10–15'ini kaplıyor (seyrek). Kaplama oranıyla ayarlama ve faz 3'te tam boy
+  payını artırma fikri var; maçları izledikten sonra karar verilecek.
+
+## Komutlar
+Yerel ortam: `.venv` (Python 3.12, `pip install -e ".[dev]"`). Repo kökünden, PowerShell:
+```powershell
+.venv\Scripts\python.exe -m pytest tests                          # bütün testler (CPU, küçük boyut)
+.venv\Scripts\python.exe -m pytest tests/test_env.py -k <isim>    # tek dosya / tek test
+.venv\Scripts\python.exe scripts/selfplay.py --name test --small  # CPU duman testi (train.py de aynı)
+#   --set alan=değer ...  → config alanını değiştirir;  --no-resume → checkpoint'ten devam etmez
+python scripts/archive_notebook.py <koşu>:<nb_commit>:<kod_commit>[:<şablon>]   # koşu notebook'u üret
+```
+`archive_notebook.py`'nin şablonu varsayılan `notebooks/train.ipynb`. Değerlendirme, izleme ve tarama için dördüncü
+kısım ŞART: `notebooks/eval.ipynb` (`eval-<koşu>`), `notebooks/watch.ipynb` (`watch-<koşu>`), `notebooks/sweep.ipynb`.
+
+## Mimari (birkaç dosyayı okumadan görünmeyen kısım)
+- Bağımlılık sırası: `rules.py` (bütün kural sabitleri, tek yer) → `arenas.py` (NumPy, eğitimden önce üretim +
+  bağlantılılık) → `geometry.py` (ışın, görüş hattı, çarpma; TEK nokta / TEK arena için yazılı, çoğaltma `jax.vmap` ile)
+  → `env.py` (Crazyflow + WCT kuralları, binlerce arena aynı anda) → `ppo.py` → `selfplay.py` → `eval.py`.
+- `ppo.py`: `make_update(cfg, env, me, opponent, reward_adjust)` bir rolü sabit bir rakibe karşı eğitir;
+  `make_opponent(name)` elle yazılmış rakipleri isimle verir (`open`, `open_mem`, `scripted_chaser`).
+- `selfplay.py`: `SelfPlayConfig` + `train_selfplay`. Rakip = `make_pool_opponent`: dünyalar `n_blocks` bloğa
+  bölünür, her blok bir havuz ağıyla, son `anchor_blocks` blok elle yazılmış rakiple oynar; çapa ödülü
+  `anchor_reward_adjust` ile değişir. Rol başına PPO ayarı `role_ppo_cfg`.
+- `play.py`: ortak politika arayüzü `policy(env_state, mem, key) -> (actions (n, 2, 3), mem)`; ağlar da elle yazılmış
+  rakipler de buna uyar, böylece değerlendirme ve video kodu ikisi için aynı. `viewer.py` kaydedilmiş maçı MuJoCo'da oynatır.
+- `scripts/` ince komut satırı sarmalayıcıları; `notebooks/` şablonlar (`train`, `sweep`, `eval`, `watch`, `speedtest`)
+  ve `runs/` altında koşu başına sabitlenmiş kopyalar.
 
 ## Klasör yapısı
 ```
@@ -169,14 +197,15 @@ tests/           CPU'da küçük boyutlu testler (pytest)
 notebooks/       Colab notebook'ları (repoyu clone edip src'yi import eder)
 experiments/     LOG.md (her koşu bir satır) + koşu klasörleri
 paper/           IEEEtran.cls, proposal.tex, final makale
-docs/            proposal, ders dokümanı, literatür notları
+docs/            proposal, ders dokümanı, literatür notları, proje_rehberi.md (projeye baştan bakış)
+eksik.md         ertelenen işler
 ```
 
 ## Koşu arşivi (teslim için)
 - Her Colab koşusunun KENDİ notebook'u `notebooks/runs/<koşu>.ipynb`; koşudan ÖNCE oluşturulur ve kullanıcı
   koşuyu ondan başlatır (kullanıcı isteği, 2026-11-19). `python scripts/archive_notebook.py <koşu>:<nb_commit>:<kod_commit>`
-  şablondan (`notebooks/train.ipynb`, `RUNS` listesi büyür) üretir, kodu commit'e sabitler ve
-  `notebooks/README.md`'deki Colab link listesini günceller. Kullanıcıya hep runs/ altındaki linki ver.
+  şablondan (`notebooks/train.ipynb`, `RUNS` listesi büyür; diğer şablonlar için bkz. Komutlar) üretir, kodu commit'e
+  sabitler ve `notebooks/README.md`'deki Colab link listesini günceller. Kullanıcıya hep runs/ altındaki linki ver.
 - Koşunun küçük dosyaları (config, log, metrics, eval, grafik, son politika) notebook'un Arşiv hücresiyle
   zip olarak iner → `experiments/<koşu>/` altına konup commit'lenir. Çıktılı notebook (Colab'dan indirilen)
   varsa `notebooks/runs/<koşu>_ciktili.ipynb`.
