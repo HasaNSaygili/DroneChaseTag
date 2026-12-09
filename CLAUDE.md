@@ -90,10 +90,11 @@ silinir, sonucu LOG'a yazılır).
 
 ### Nerede kaldık (2026-12-10)
 - Sıra (kullanıcı isteği 2026-11-21): (1) boş arena temeli ✅ (`sweep-base-empty`) → (2) boş arena self-play ✅ →
-  (3) engelli temel ✅ (`sweep-base-faz1`) → (4) engelli self-play: ayar kesinleşti, sırada davranış kontrolü, seed tekrarları ve ablasyon.
+  (3) engelli temel ✅ (`sweep-base-faz1`) → (4) engelli self-play: ayar kesinleşti, sırada seed tekrarları ve ablasyon.
 - **Ortak ayar (karar 2026-12-10, iki arenada aynı):** `anchor_blocks=2` + `evader_min_std=0.1` → `sp-empty-anchor2-floor-s0`,
-  `sp-faz1-anchor2-floor-s0`. Eval'leri bitti (`eval-*`); iki `watch-*` notebook'u bekliyor (LOG'da "başlatılacak").
-- Engelsiz kıyas noktası (karar 2026-11-21): `sp-empty-fix2-s0` (çapa ve alt sınır öncesi koşu).
+  `sp-faz1-anchor2-floor-s0`. Eval ve davranış kontrolleri bitti (`eval-*`, `watch-*`).
+- Engelsiz kıyas noktası (karar 2026-12-10): `sp-empty-anchor2-floor-s0`; engelli karşılığı `sp-faz1-anchor2-floor-s0`
+  (aynı ayar, tek fark engeller). Eski kıyas noktası `sp-empty-fix2-s0` artık kullanılmıyor (çapa öncesi).
 
 ### Geçerli self-play ayarları
 Koddaki varsayılanlar eski koşular tekrar üretilebilsin diye eski değerlerde duruyor (ör. `lr=3e-4`,
@@ -136,12 +137,18 @@ Koddaki varsayılanlar eski koşular tekrar üretilebilsin diye eski değerlerde
   testi (`scripts/vs_scripted.py`, gürültüsüz ve olasılıklı) + kovalayanlar için görülmemiş rakip `open_mem` (hafızalı OPEN).
 - Elle yazılmış kovalayan yavaş: ona karşı eğitilen kaçan koşuları çok daha uzun sürer (`sweep-base-faz1`).
 - Sensör kör noktası yok (`diag-rays`).
+- **MuJoCo sürümü sabit değil:** Colab en yenisini kurar. 4.1 ortografik kamerada fovy'yi derece sayıyor (önce metreydi);
+  `viewer.ortho_fovy` iki sürümü de karşılar (`tests/test_viewer.py`). 2026-12-10'dan önceki `watch-*-floor` videolarında
+  üstten görünüm bozuk.
+- **Unutma testi oranları yanlı:** `vs_scripted.py` 40 s'lik pencerede yarım kalan maçları saymıyor, uzun maçlar eksik
+  sayılıyor (bkz. `eksik.md`). Koşular arası karşılaştırma için uygun, makaleye mutlak sayı olarak girmez.
 
 ### Taktik bulguları (karar 2026-11-22: HATA DEĞİL, bulgu olarak raporlanır, kural değişmiyor)
 - Çapasız: kaçan sınırı sığınak yapıyor (boş arenada zemine, engelli arenada tavana yapışıp son anda yana kaçıyor);
   kovalayan sınıra belli bir mesafeden fazla yaklaşmıyor, ıskalıyor. Engeller kullanılmıyor (`near-miss-*`).
-- Çapalı: sınır sığınağı bırakıldı. Engelli arenada engel arkasına saklanma ve engel çevresinde dönme ilk kez
-  görüldü: taktik analizi adayı (WCT 'idling', 'Benny Hill') (`watch-*-anchor*`).
+- Çapalı: sınır sığınağı büyük ölçüde bırakıldı. İki arenada da uzun süren maçlarda kaçan yaklaşık sabit bir noktada
+  **dikey daire** çiziyor; engelin çevresinde DÖNMÜYOR (Kasım'daki 'Benny Hill' yorumu yanlıştı, 2026-12-10'da
+  düzeltildi). Engeller yakın kovalamada siper olarak kullanılmıyor (`watch-*-anchor*`).
 - Sınırlılık: simülatörde zemin/tavan etkisi muhtemelen yok → makalede yazılacak.
 
 ### Araçlar ve diğer kararlar

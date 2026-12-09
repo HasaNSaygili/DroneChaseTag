@@ -33,8 +33,18 @@ TRAIL = 40          # izde kaç geçmiş nokta (her karede bir)
 
 CAM_3D = dict(distance=8.6, azimuth=135.0, elevation=-40.0, lookat=np.array([3.0, 3.0, 0.3]))
 # Üstten görünüm ortografik (perspektifsiz, harita gibi): perspektifte uzun engellerin tepesi kameraya yakın
-# kaldığı için devasa görünüyordu. Ortografikte fovy = görünen dikey genişlik (m).
-CAM_TOP = dict(distance=10.0, azimuth=90.0, elevation=-90.0, lookat=np.array([3.0, 3.0, 0.0]), ortho_fovy=6.6)
+# kaldığı için devasa görünüyordu. height = görünen dikey genişlik (m).
+CAM_TOP = dict(distance=10.0, azimuth=90.0, elevation=-90.0, lookat=np.array([3.0, 3.0, 0.0]), height=6.6)
+
+
+def ortho_fovy(height, distance):
+    """Ortografik kamerada dikeyde height metre göstermek için gereken fovy değeri. MuJoCo 4.1'e kadar fovy doğrudan
+    metreydi; 4.1'den beri derece (kameranın distance uzağındaki düzlemde height metre gören açı)."""
+    if tuple(int(v) for v in mujoco.__version__.split(".")[:2]) < (4, 1):
+        return height
+    return float(np.degrees(2 * np.arctan(height / 2 / distance)))
+
+
 # Türkçe karakterli font: matplotlib'le gelen DejaVu Sans (Windows'ta da Colab'da da var)
 _FONT = ImageFont.truetype(font_manager.findfont("DejaVu Sans"), 18)
 
@@ -102,9 +112,9 @@ class Replayer:
             c = self.sim.viewer.viewer.cam
             c.distance, c.azimuth, c.elevation = cam["distance"], cam["azimuth"], cam["elevation"]
             c.lookat[:] = cam["lookat"]
-            ortho = "ortho_fovy" in cam
+            ortho = "height" in cam
             c.orthographic = int(ortho)
-            vis_global.fovy = cam["ortho_fovy"] if ortho else fovy0
+            vis_global.fovy = ortho_fovy(cam["height"], cam["distance"]) if ortho else fovy0
             self._markers(arena, trail, visible)
             views.append(self.sim.render("rgb_array", width=self.w, height=self.h))
         vis_global.fovy = fovy0
