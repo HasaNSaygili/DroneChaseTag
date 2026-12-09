@@ -88,11 +88,11 @@ Burada sadece **kararlar ve geçerli ayarlar** var. Deney sayıları burada yok:
 `experiments/LOG.md`'de (parantezdeki koşu adıyla ara). Ertelenen işler `eksik.md`'de (biri yapılınca oradan
 silinir, sonucu LOG'a yazılır).
 
-### Nerede kaldık (2026-11-23)
+### Nerede kaldık (2026-12-10)
 - Sıra (kullanıcı isteği 2026-11-21): (1) boş arena temeli ✅ (`sweep-base-empty`) → (2) boş arena self-play ✅ →
-  (3) engelli temel ✅ (`sweep-base-faz1`) → (4) engelli self-play: son ayar değerlendiriliyor.
-- **Ortak son ayar adayı** (iki arenada): evader_min_std 0,1 + anchor_blocks 2 → `sp-empty-anchor2-floor-s0`,
-  `sp-faz1-anchor2-floor-s0`. Değerlendirmeleri bekliyor: `eval-*` ve `watch-*` notebook'ları hazır (LOG'da "başlatılacak").
+  (3) engelli temel ✅ (`sweep-base-faz1`) → (4) engelli self-play: ayar kesinleşti, sırada davranış kontrolü, seed tekrarları ve ablasyon.
+- **Ortak ayar (karar 2026-12-10, iki arenada aynı):** `anchor_blocks=2` + `evader_min_std=0.1` → `sp-empty-anchor2-floor-s0`,
+  `sp-faz1-anchor2-floor-s0`. Eval'leri bitti (`eval-*`); iki `watch-*` notebook'u bekliyor (LOG'da "başlatılacak").
 - Engelsiz kıyas noktası (karar 2026-11-21): `sp-empty-fix2-s0` (çapa ve alt sınır öncesi koşu).
 
 ### Geçerli self-play ayarları
@@ -106,8 +106,9 @@ Koddaki varsayılanlar eski koşular tekrar üretilebilsin diye eski değerlerde
   Adam momentumuyla kötü etkileşti, kullanılmıyor (`sp-*-kl-s0`, `sp-*-lr1e4-s0`).
 - `ent_coef=0.001` (0–0,002 iyi, ≥ 0,004 zararlı: `sweep-ent-chaser-faz1`). Kaçana ayrı entropi bonusu etkisiz (`sp-faz1-event-s0`).
 - `evader_init_std=0.2`: self-play başında kaçanın keşfi çöküyordu (`sp-faz1-evstd-s0`).
-- `evader_min_std=0.1` (2026-11-23): kaçanın std'sine alt sınır. Boş arenada dengeyi düzeltti, engelli arenada
-  sonucu değiştirmedi (`sp-*-anchor*-floor-s0`).
+- `evader_min_std=0.1` (2026-11-23): kaçanın std'sine alt sınır. Boş arenada dengeyi düzeltti; engelli arenada fayda
+  sağlamadı, kaçanı biraz zayıflattı (tek seed). Bilerek iki arenada da tutuluyor: engelli/engelsiz karşılaştırmasında
+  tek fark engeller olsun (`sp-*-anchor*-floor-s0`, `eval-sp-*-anchor2-floor-s0`).
 - `anchor_blocks=2` (çapa, 2026-11-22/23): 8 bloğun son 2'si hep elle yazılmış rakiple oynar (kovalayan öğrenirken
   OPEN, kaçan öğrenirken elle yazılmış kovalayan). Çapa maçında rakip çarpması ödülsüz (`anchor_opp_crash_reward=0`).
   Çapa blokları PFSP'ye girmez; kontrol maçları ve Elo değişmez. Neden: unutma (aşağıda). 1/8 çapa yetmedi.

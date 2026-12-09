@@ -1,0 +1,611 @@
+{
+ "run": "sp-faz1-anchor2-floor-s0",
+ "worlds": 4096,
+ "steps": 2000,
+ "arena_seed": 999,
+ "deterministic": false,
+ "opponents": {
+  "chaser": "open",
+  "evader": "scripted_chaser"
+ },
+ "versions": {
+  "chaser": [
+   {
+    "version": 0,
+    "file": "params_01430.pkl",
+    "n_games": 27939,
+    "outcomes_pct": {
+     "ebeleme": 81.79605569275923,
+     "süre doldu": 3.9120942052328287,
+     "kaçan çarptı": 6.113318300583414,
+     "kovalayan çarptı": 8.178531801424532,
+     "ikisi çarptı": 0.0
+    },
+    "mean_len_s": 5.2448197859622745,
+    "crash_pct": {
+     "kovalayan": {
+      "engel": 93.6980306345733,
+      "duvar": 2.4945295404814005,
+      "zemin": 0.39387308533916854,
+      "tavan": 3.413566739606127
+     },
+     "kaçan": {
+      "engel": 0.17533606078316774,
+      "duvar": 99.00642898889538,
+      "zemin": 0.8182349503214494,
+      "tavan": 0.0
+     }
+    }
+   },
+   {
+    "version": 1,
+    "file": "chaser_gen00.pkl",
+    "n_games": 27604,
+    "outcomes_pct": {
+     "ebeleme": 80.90494131285321,
+     "süre doldu": 3.745833937110564,
+     "kaçan çarptı": 7.661933053180698,
+     "kovalayan çarptı": 7.68366903347341,
+     "ikisi çarptı": 0.003622663382118534
+    },
+    "mean_len_s": 5.316935226778728,
+    "crash_pct": {
+     "kovalayan": {
+      "engel": 93.11969839773798,
+      "duvar": 2.827521206409048,
+      "zemin": 1.7907634307257305,
+      "tavan": 2.2620169651272386
+     },
+     "kaçan": {
+      "engel": 0.04723665564478035,
+      "duvar": 99.57487009919697,
+      "zemin": 0.3778932451582428,
+      "tavan": 0.0
+     }
+    }
+   },
+   {
+    "version": 2,
+    "file": "chaser_gen02.pkl",
+    "n_games": 27338,
+    "outcomes_pct": {
+     "ebeleme": 80.01316848342965,
+     "süre doldu": 3.782281073962982,
+     "kaçan çarptı": 8.098617309239886,
+     "kovalayan çarptı": 8.105933133367474,
+     "ikisi çarptı": 0.0
+    },
+    "mean_len_s": 5.366789084790401,
+    "crash_pct": {
+     "kovalayan": {
+      "engel": 93.45667870036101,
+      "duvar": 2.166064981949458,
+      "zemin": 3.203971119133574,
+      "tavan": 1.1732851985559567
+     },
+     "kaçan": {
+      "engel": 0.3611738148984198,
+      "duvar": 99.41309255079007,
+      "zemin": 0.2257336343115124,
+      "tavan": 0.0
+     }
+    }
+   },
+   {
+    "version": 3,
+    "file": "chaser_gen04.pkl",
+    "n_games": 27082,
+    "outcomes_pct": {
+     "ebeleme": 80.3264160697142,
+     "süre doldu": 3.888191418654457,
+     "kaçan çarptı": 7.8650025847426335,
+     "kovalayan çarptı": 7.913004947935898,
+     "ikisi çarptı": 0.007384978952809984
+    },
+    "mean_len_s": 5.410011815966325,
+    "crash_pct": {
+     "kovalayan": {
+      "engel": 95.15151515151516,
+      "duvar": 1.9114219114219115,
+      "zemin": 2.5174825174825175,
+      "tavan": 0.4195804195804196
+     },
+     "kaçan": {
+      "engel": 0.14064697609001406,
+      "duvar": 99.53117674636663,
+      "zemin": 0.32817627754336615,
+      "tavan": 0.0
+     }
+    }
+   },
+   {
+    "version": 4,
+    "file": "chaser_gen06.pkl",
+    "n_games": 27163,
+    "outcomes_pct": {
+     "ebeleme": 79.94698670986267,
+     "süre doldu": 3.83978205647388,
+     "kaçan çarptı": 8.290689540919633,
+     "kovalayan çarptı": 7.918860214262049,
+     "ikisi çarptı": 0.0036814784817582736
+    },
+    "mean_len_s": 5.38677097522365,
+    "crash_pct": {
+     "kovalayan": {
+      "engel": 96.37546468401487,
+      "duvar": 1.858736059479554,
+      "zemin": 1.3011152416356877,
+      "tavan": 0.4646840148698885
+     },
+     "kaçan": {
+      "engel": 0.08869179600886917,
+      "duvar": 99.73392461197339,
+      "zemin": 0.17738359201773835,
+      "tavan": 0.0
+     }
+    }
+   },
+   {
+    "version": 5,
+    "file": "chaser_gen08.pkl",
+    "n_games": 25920,
+    "outcomes_pct": {
+     "ebeleme": 77.80478395061728,
+     "süre doldu": 4.459876543209877,
+     "kaçan çarptı": 9.86111111111111,
+     "kovalayan çarptı": 7.874228395061729,
+     "ikisi çarptı": 0.0
+    },
+    "mean_len_s": 5.61618287037037,
+    "crash_pct": {
+     "kovalayan": {
+      "engel": 95.20078354554359,
+      "duvar": 2.0078354554358473,
+      "zemin": 2.644466209598433,
+      "tavan": 0.14691478942213515
+     },
+     "kaçan": {
+      "engel": 0.5084082909659757,
+      "duvar": 99.45248337895973,
+      "zemin": 0.03910833007430582,
+      "tavan": 0.0
+     }
+    }
+   },
+   {
+    "version": 6,
+    "file": "chaser_gen10.pkl",
+    "n_games": 25942,
+    "outcomes_pct": {
+     "ebeleme": 77.72723768406445,
+     "süre doldu": 4.656541515688844,
+     "kaçan çarptı": 9.602189499653072,
+     "kovalayan çarptı": 8.014031300593633,
+     "ikisi çarptı": 0.0
+    },
+    "mean_len_s": 5.622932696014185,
+    "crash_pct": {
+     "kovalayan": {
+      "engel": 95.38239538239537,
+      "duvar": 1.6354016354016354,
+      "zemin": 2.5012025012025014,
+      "tavan": 0.48100048100048104
+     },
+     "kaçan": {
+      "engel": 0.48134777376654636,
+      "duvar": 99.31809065383072,
+      "zemin": 0.20056157240272765,
+      "tavan": 0.0
+     }
+    }
+   },
+   {
+    "version": 7,
+    "file": "chaser_gen12.pkl",
+    "n_games": 26225,
+    "outcomes_pct": {
+     "ebeleme": 78.11248808388942,
+     "süre doldu": 4.5452812202097235,
+     "kaçan çarptı": 9.510009532888466,
+     "kovalayan çarptı": 7.832221163012393,
+     "ikisi çarptı": 0.0
+    },
+    "mean_len_s": 5.563137464251668,
+    "crash_pct": {
+     "kovalayan": {
+      "engel": 95.42356377799416,
+      "duvar": 1.6066212268743916,
+      "zemin": 2.677702044790652,
+      "tavan": 0.2921129503407984
+     },
+     "kaçan": {
+      "engel": 0.280561122244489,
+      "duvar": 99.63927855711422,
+      "zemin": 0.08016032064128256,
+      "tavan": 0.0
+     }
+    }
+   },
+   {
+    "version": 8,
+    "file": "chaser_gen14.pkl",
+    "n_games": 26453,
+    "outcomes_pct": {
+     "ebeleme": 78.41076626469588,
+     "süre doldu": 4.249045476883529,
+     "kaçan çarptı": 9.325974369636715,
+     "kovalayan çarptı": 8.006653309643518,
+     "ikisi çarptı": 0.007560579140362151
+    },
+    "mean_len_s": 5.522273466147507,
+    "crash_pct": {
+     "kovalayan": {
+      "engel": 95.75471698113208,
+      "duvar": 1.4150943396226416,
+      "zemin": 2.405660377358491,
+      "tavan": 0.42452830188679247
+     },
+     "kaçan": {
+      "engel": 0.16200891049007696,
+      "duvar": 99.5949777237748,
+      "zemin": 0.24301336573511542,
+      "tavan": 0.0
+     }
+    }
+   },
+   {
+    "version": 9,
+    "file": "chaser_gen16.pkl",
+    "n_games": 25731,
+    "outcomes_pct": {
+     "ebeleme": 77.01993704092341,
+     "süre doldu": 4.465430803311181,
+     "kaçan çarptı": 10.392134001787728,
+     "kovalayan çarptı": 8.122498153977691,
+     "ikisi çarptı": 0.0
+    },
+    "mean_len_s": 5.651428238311764,
+    "crash_pct": {
+     "kovalayan": {
+      "engel": 95.69377990430623,
+      "duvar": 1.3397129186602872,
+      "zemin": 2.488038277511962,
+      "tavan": 0.4784688995215311
+     },
+     "kaçan": {
+      "engel": 0.22413149047441167,
+      "duvar": 99.66380276428838,
+      "zemin": 0.11206574523720583,
+      "tavan": 0.0
+     }
+    }
+   },
+   {
+    "version": 10,
+    "file": "chaser_gen18.pkl",
+    "n_games": 25219,
+    "outcomes_pct": {
+     "ebeleme": 76.54942701931084,
+     "süre doldu": 4.512470756175899,
+     "kaçan çarptı": 10.860858876244102,
+     "kovalayan çarptı": 8.077243348269162,
+     "ikisi çarptı": 0.0
+    },
+    "mean_len_s": 5.755120345771046,
+    "crash_pct": {
+     "kovalayan": {
+      "engel": 94.2562592047128,
+      "duvar": 1.0800196367206676,
+      "zemin": 3.7800687285223367,
+      "tavan": 0.8836524300441826
+     },
+     "kaçan": {
+      "engel": 0.18234865061998543,
+      "duvar": 99.78118161925602,
+      "zemin": 0.03646973012399708,
+      "tavan": 0.0
+     }
+    }
+   }
+  ],
+  "evader": [
+   {
+    "version": 0,
+    "file": "params_01430.pkl",
+    "n_games": 9486,
+    "outcomes_pct": {
+     "ebeleme": 11.775247733502002,
+     "süre doldu": 62.365591397849464,
+     "kaçan çarptı": 6.304026987138942,
+     "kovalayan çarptı": 19.54459203036053,
+     "ikisi çarptı": 0.010541851149061775
+    },
+    "mean_len_s": 14.673198397638625,
+    "crash_pct": {
+     "kovalayan": {
+      "engel": 87.16981132075472,
+      "duvar": 12.776280323450134,
+      "zemin": 0.05390835579514825,
+      "tavan": 0.0
+     },
+     "kaçan": {
+      "engel": 71.95325542570951,
+      "duvar": 10.51752921535893,
+      "zemin": 13.35559265442404,
+      "tavan": 4.173622704507513
+     }
+    }
+   },
+   {
+    "version": 1,
+    "file": "evader_gen01.pkl",
+    "n_games": 11057,
+    "outcomes_pct": {
+     "ebeleme": 30.867323867233427,
+     "süre doldu": 42.71502215790902,
+     "kaçan çarptı": 6.963914262458171,
+     "kovalayan çarptı": 19.444695667902685,
+     "ikisi çarptı": 0.009044044496698923
+    },
+    "mean_len_s": 12.170037080582436,
+    "crash_pct": {
+     "kovalayan": {
+      "engel": 91.53881915388192,
+      "duvar": 8.461180846118085,
+      "zemin": 0.0,
+      "tavan": 0.0
+     },
+     "kaçan": {
+      "engel": 69.13099870298313,
+      "duvar": 5.706874189364462,
+      "zemin": 11.024643320363165,
+      "tavan": 14.137483787289234
+     }
+    }
+   },
+   {
+    "version": 2,
+    "file": "evader_gen03.pkl",
+    "n_games": 12439,
+    "outcomes_pct": {
+     "ebeleme": 39.5449794999598,
+     "süre doldu": 32.35790658413056,
+     "kaçan çarptı": 8.24825146715974,
+     "kovalayan çarptı": 19.848862448749898,
+     "ikisi çarptı": 0.0
+    },
+    "mean_len_s": 10.813084653107161,
+    "crash_pct": {
+     "kovalayan": {
+      "engel": 88.8618874038072,
+      "duvar": 11.13811259619279,
+      "zemin": 0.0,
+      "tavan": 0.0
+     },
+     "kaçan": {
+      "engel": 64.59143968871595,
+      "duvar": 9.04669260700389,
+      "zemin": 12.743190661478598,
+      "tavan": 13.618677042801556
+     }
+    }
+   },
+   {
+    "version": 3,
+    "file": "evader_gen05.pkl",
+    "n_games": 13814,
+    "outcomes_pct": {
+     "ebeleme": 38.70710873027364,
+     "süre doldu": 18.835963515274358,
+     "kaçan çarptı": 9.823367598088897,
+     "kovalayan çarptı": 32.6263211234979,
+     "ikisi çarptı": 0.0072390328652092075
+    },
+    "mean_len_s": 9.78185174460692,
+    "crash_pct": {
+     "kovalayan": {
+      "engel": 56.6422710135285,
+      "duvar": 43.3577289864715,
+      "zemin": 0.0,
+      "tavan": 0.0
+     },
+     "kaçan": {
+      "engel": 67.61904761904762,
+      "duvar": 10.54945054945055,
+      "zemin": 6.520146520146521,
+      "tavan": 15.311355311355312
+     }
+    }
+   },
+   {
+    "version": 4,
+    "file": "evader_gen07.pkl",
+    "n_games": 15347,
+    "outcomes_pct": {
+     "ebeleme": 31.804261419169872,
+     "süre doldu": 10.28865576334137,
+     "kaçan çarptı": 10.868573662605069,
+     "kovalayan çarptı": 47.02547729197889,
+     "ikisi çarptı": 0.013031862904802242
+    },
+    "mean_len_s": 8.9429842966052,
+    "crash_pct": {
+     "kovalayan": {
+      "engel": 41.30766034076742,
+      "duvar": 58.69233965923259,
+      "zemin": 0.0,
+      "tavan": 0.0
+     },
+     "kaçan": {
+      "engel": 71.60789001793187,
+      "duvar": 10.460251046025103,
+      "zemin": 6.5750149432157805,
+      "tavan": 11.356843992827256
+     }
+    }
+   },
+   {
+    "version": 5,
+    "file": "evader_gen09.pkl",
+    "n_games": 15529,
+    "outcomes_pct": {
+     "ebeleme": 31.566746087964454,
+     "süre doldu": 9.260094017644407,
+     "kaçan çarptı": 9.955567003670552,
+     "kovalayan çarptı": 49.21115332603516,
+     "ikisi çarptı": 0.006439564685427265
+    },
+    "mean_len_s": 8.869696696503317,
+    "crash_pct": {
+     "kovalayan": {
+      "engel": 38.45348685071307,
+      "duvar": 61.54651314928693,
+      "zemin": 0.0,
+      "tavan": 0.0
+     },
+     "kaçan": {
+      "engel": 77.13551701991008,
+      "duvar": 7.514450867052023,
+      "zemin": 4.56005138086063,
+      "tavan": 10.789980732177264
+     }
+    }
+   },
+   {
+    "version": 6,
+    "file": "evader_gen11.pkl",
+    "n_games": 16547,
+    "outcomes_pct": {
+     "ebeleme": 32.88209343083338,
+     "süre doldu": 6.369734695110896,
+     "kaçan çarptı": 14.588747204931407,
+     "kovalayan çarptı": 46.141294494470294,
+     "ikisi çarptı": 0.018130174654015833
+    },
+    "mean_len_s": 8.413688281863783,
+    "crash_pct": {
+     "kovalayan": {
+      "engel": 39.447499345378375,
+      "duvar": 60.55250065462163,
+      "zemin": 0.0,
+      "tavan": 0.0
+     },
+     "kaçan": {
+      "engel": 61.55115511551155,
+      "duvar": 6.971947194719472,
+      "zemin": 27.5990099009901,
+      "tavan": 3.8778877887788776
+     }
+    }
+   },
+   {
+    "version": 7,
+    "file": "evader_gen13.pkl",
+    "n_games": 18267,
+    "outcomes_pct": {
+     "ebeleme": 32.11802704330213,
+     "süre doldu": 2.6933815076367216,
+     "kaçan çarptı": 13.833689166256091,
+     "kovalayan çarptı": 51.343953577489465,
+     "ikisi çarptı": 0.01094870531559643
+    },
+    "mean_len_s": 7.768270651995401,
+    "crash_pct": {
+     "kovalayan": {
+      "engel": 35.68535493498188,
+      "duvar": 64.31464506501811,
+      "zemin": 0.0,
+      "tavan": 0.0
+     },
+     "kaçan": {
+      "engel": 71.01220953131154,
+      "duvar": 11.303662859393462,
+      "zemin": 5.592753052382828,
+      "tavan": 12.09137455691217
+     }
+    }
+   },
+   {
+    "version": 8,
+    "file": "evader_gen15.pkl",
+    "n_games": 15921,
+    "outcomes_pct": {
+     "ebeleme": 32.01432070849821,
+     "süre doldu": 7.606306136549213,
+     "kaçan çarptı": 10.765655423654293,
+     "kovalayan çarptı": 49.601155706299856,
+     "ikisi çarptı": 0.012562024998429745
+    },
+    "mean_len_s": 8.680038942277495,
+    "crash_pct": {
+     "kovalayan": {
+      "engel": 37.9288517533865,
+      "duvar": 62.0711482466135,
+      "zemin": 0.0,
+      "tavan": 0.0
+     },
+     "kaçan": {
+      "engel": 85.4577056778679,
+      "duvar": 6.3151796060254926,
+      "zemin": 6.257242178447277,
+      "tavan": 1.9698725376593278
+     }
+    }
+   },
+   {
+    "version": 9,
+    "file": "evader_gen17.pkl",
+    "n_games": 14344,
+    "outcomes_pct": {
+     "ebeleme": 28.757668711656443,
+     "süre doldu": 17.84021193530396,
+     "kaçan çarptı": 14.075571667596206,
+     "kovalayan çarptı": 39.31260457334077,
+     "ikisi çarptı": 0.013943112102621306
+    },
+    "mean_len_s": 9.548982152816508,
+    "crash_pct": {
+     "kovalayan": {
+      "engel": 49.48599787309465,
+      "duvar": 50.51400212690535,
+      "zemin": 0.0,
+      "tavan": 0.0
+     },
+     "kaçan": {
+      "engel": 76.64197530864197,
+      "duvar": 4.395061728395062,
+      "zemin": 13.876543209876543,
+      "tavan": 5.08641975308642
+     }
+    }
+   },
+   {
+    "version": 10,
+    "file": "evader_gen19.pkl",
+    "n_games": 13761,
+    "outcomes_pct": {
+     "ebeleme": 30.651842162633532,
+     "süre doldu": 21.611801467916575,
+     "kaçan çarptı": 12.346486447205871,
+     "kovalayan çarptı": 35.389869922244024,
+     "ikisi çarptı": 0.0
+    },
+    "mean_len_s": 9.921100210740498,
+    "crash_pct": {
+     "kovalayan": {
+      "engel": 56.488706365503084,
+      "duvar": 43.51129363449692,
+      "zemin": 0.0,
+      "tavan": 0.0
+     },
+     "kaçan": {
+      "engel": 83.6962919364332,
+      "duvar": 3.29605650382578,
+      "zemin": 9.417304296645085,
+      "tavan": 3.5903472630959388
+     }
+    }
+   }
+  ]
+ }
+}
