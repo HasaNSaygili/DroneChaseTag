@@ -22,7 +22,7 @@ yerelde, `.gitignore`'da. Commit e-postası GitHub noreply adresi (yerel git con
 |---|---|
 | 13–22 Kasım | Oyun ortamı (arena, engeller, kurallar, görüş hattı) + elle yazılmış rakipler |
 | 23 Kasım–6 Aralık | Elle yazılmış kaçana karşı PPO kovalayan; boş arenada self-play (doğrulama) |
-| 7–18 Aralık | Engellerle self-play + rakip havuzu; **son derste ara sunum** (21 Aralık'tan önceki hafta) |
+| 7–18 Aralık | Engellerle self-play + rakip havuzu (ara sunum gündemde değil, bkz. Mevcut durum) |
 | 19 Aralık–teslim | Ablasyonlar, taktik analizi, videolar; 4 sayfa IEEE makale + kod (finaller 21 Aralık'ta başlıyor) |
 
 Final makalesinde **en az bir ablasyon** zorunlu. Not ağırlığı %25.
@@ -90,11 +90,24 @@ silinir, sonucu LOG'a yazılır).
 
 ### Nerede kaldık (2026-12-10)
 - Sıra (kullanıcı isteği 2026-11-21): (1) boş arena temeli ✅ (`sweep-base-empty`) → (2) boş arena self-play ✅ →
-  (3) engelli temel ✅ (`sweep-base-faz1`) → (4) engelli self-play: ayar kesinleşti, sırada seed tekrarları ve ablasyon.
-- **Ortak ayar (karar 2026-12-10, iki arenada aynı):** `anchor_blocks=2` + `evader_min_std=0.1` → `sp-empty-anchor2-floor-s0`,
-  `sp-faz1-anchor2-floor-s0`. Eval ve davranış kontrolleri bitti (`eval-*`, `watch-*`).
-- Engelsiz kıyas noktası (karar 2026-12-10): `sp-empty-anchor2-floor-s0`; engelli karşılığı `sp-faz1-anchor2-floor-s0`
-  (aynı ayar, tek fark engeller). Eski kıyas noktası `sp-empty-fix2-s0` artık kullanılmıyor (çapa öncesi).
+  (3) engelli temel ✅ (`sweep-base-faz1`) → (4) engelli self-play ✅ → (5) seed tekrarları ✅ ve ablasyon 1
+  (havuzlu / havuzsuz) eğitimleri ✅ (`sweep-seeds-nopool`) → (6) sırada: hocaya bireysel anlatım materyali ve makale; kalan
+  testler `eksik.md`'de.
+- **Ara sunum gündemde değil** (kullanıcı kararı 2026-12-10). Kullanıcı kendisi açmadıkça önerme, hatırlatma.
+- **Ortak ayar (karar 2026-12-10, iki arenada aynı):** `anchor_blocks=2` + `evader_min_std=0.1` → `sp-empty-anchor2-floor-s0/1/2`,
+  `sp-faz1-anchor2-floor-s0/1/2`. Elo hepsinde var; unutma testi ve davranış kontrolü sadece s0'larda (`eval-*`, `watch-*`).
+- Engelsiz kıyas noktası (karar 2026-12-10): `sp-empty-anchor2-floor`; engelli karşılığı `sp-faz1-anchor2-floor`
+  (aynı ayar, tek fark engeller; üç seed birlikte). Eski kıyas noktası `sp-empty-fix2-s0` artık kullanılmıyor (çapa öncesi).
+
+### Seed tekrarları ve ablasyon 1'den çıkanlar (2026-12-10, `sweep-seeds-nopool`)
+- **Tek seed'le sonuç yazılmaz.** Boş arenada sonuç seed'e çok bağlı; ayar seçerken yapılan tek seed'lik karşılaştırmalar
+  (çapa payı, alt sınır) zayıf kanıttır, makalede öyle yazılır.
+- "Engeller kovalayana yarıyor" GÖSTERİLEMEDİ: sunuma ve makaleye yazılmaz. Aday bulgu: engelli arenada sonuç seed'ler
+  arasında tutarlı, boş arenada değil (3'er seed, sonradan fark edildi).
+- Çapa boş arenada kaçanın unutmasını her seed'de önlemiyor: "unutma çözüldü" yazılmaz.
+- Ablasyon 1: **çapa açıkken** havuzun ek katkısı ölçülemedi. Çapasız havuz etkisi test edilmedi.
+- Elo puanları koşular arasında karşılaştırılmaz (her koşunun ortalaması 1000). Koşular arası için ortak ajana
+  (kovalayan_0 / kaçan_0) karşı kazanma oranı ya da çapraz turnuva kullanılır.
 
 ### Geçerli self-play ayarları
 Koddaki varsayılanlar eski koşular tekrar üretilebilsin diye eski değerlerde duruyor (ör. `lr=3e-4`,
