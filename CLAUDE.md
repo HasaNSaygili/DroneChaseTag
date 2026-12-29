@@ -88,11 +88,16 @@ Burada sadece **kararlar ve geçerli ayarlar** var. Deney sayıları burada yok:
 `experiments/LOG.md`'de (parantezdeki koşu adıyla ara). Ertelenen işler `eksik.md`'de (biri yapılınca oradan
 silinir, sonucu LOG'a yazılır).
 
-### Nerede kaldık (2026-12-10)
+### Nerede kaldık (2026-12-11)
 - Sıra (kullanıcı isteği 2026-11-21): (1) boş arena temeli ✅ (`sweep-base-empty`) → (2) boş arena self-play ✅ →
   (3) engelli temel ✅ (`sweep-base-faz1`) → (4) engelli self-play ✅ → (5) seed tekrarları ✅ ve ablasyon 1
-  (havuzlu / havuzsuz) eğitimleri ✅ (`sweep-seeds-nopool`) → (6) sırada: hocaya bireysel anlatım materyali ve makale; kalan
-  testler `eksik.md`'de.
+  (havuzlu / havuzsuz) eğitimleri ✅ (`sweep-seeds-nopool`) → (6) anlatım sayfası ✅ ve makale taslağı ✅ (aşağıda) →
+  (7) `eksik.md`'deki testler YAPILMAYACAK (kullanıcı kararı 2026-12-28: hocaya sunum 29–30 Aralık); makalede sınırlılık
+  olarak yazıldı, `TODO` kalmadı. Makale Overleaf'te derlendi: tam 4 sayfa (2026-12-30), README eklendi. Sırada: sunum, teslim.
+- **Anlatım sayfası** (hocaya bireysel anlatım): `docs/anlatim/index.html`, çevrimdışı da açılır; veri `build_data.py` ile
+  üretilir. Yayını: claude.ai artifact 1avzWt9PTtFa2rpGhCGmzo (özel). "Konuşma notları" düğmesi sadece anlatan için.
+- **Makale:** `paper/final.tex` (İngilizce, 4 sayfa; burada LaTeX yok, Overleaf'te derleniyor), şekiller ve tablo
+  sayıları `scripts/paper_figures.py`. Öğrenci numarası sadece teslim kopyasına (Overleaf'te) eklenir.
 - **Ara sunum gündemde değil** (kullanıcı kararı 2026-12-10). Kullanıcı kendisi açmadıkça önerme, hatırlatma.
 - **Ortak ayar (karar 2026-12-10, iki arenada aynı):** `anchor_blocks=2` + `evader_min_std=0.1` → `sp-empty-anchor2-floor-s0/1/2`,
   `sp-faz1-anchor2-floor-s0/1/2`. Elo hepsinde var; unutma testi ve davranış kontrolü sadece s0'larda (`eval-*`, `watch-*`).

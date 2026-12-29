@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Drone ebelemece anlatımı</title>
+<meta name="claude:search" content="Turkish walkthrough of a reinforcement learning project in which two simulated drones learn to play tag among obstacles. Opens with a match replay seen from above: scrub through time and compare what each drone sees with what its network decides. Below are the rules, the training method, interactive result charts, failures and fixes, a code tour and speaker notes. Yellow, rust and blue, like a playground game board.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* VOICE everyday-technical: one student explains a project to one instructor
+   IDEA a playground court seen from above; yellow light is what a drone can see
+   PICTURE a real match, replayed, with the numbers its network received
+   COLOUR sun yellow field, white, ink; rust = chaser, blue = evader, everywhere
+   TYPE Barlow Condensed 600 (jersey lettering) + Barlow
+   LAYOUT title across, court left, network right, timeline under both; phone stacks in that order */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#17161b);--ink:light-dark(#1a1820,#f1eff6);--soft:light-dark(#5b5766,#aaa5b8);--line:light-dark(#dcd9e3,#35323f);--pane:light-dark(#f6f4fa,#201e27);
+--sun:light-dark(#ffd53d,#3b3007);--sunink:light-dark(#1a1820,#fff0b3);--card:light-dark(#fff,#1d1b23);
+--dark:light-dark(#bdb8cb,#24222d);--lit:light-dark(#fff8d4,#6d5d1b);--wall:light-dark(#3b3746,#918da3);
+--ch:light-dark(#b8401b,#ff8258);--ev:light-dark(#2457b3,#7fadff);
+--o1:light-dark(#b8401b,#bb3a14);--o2:light-dark(#e0874f,#dd8347);--o3:light-dark(#5e92ec,#5f95f0);--o4:light-dark(#2457b3,#2f62c8)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Barlow,'Segoe UI',Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Barlow Condensed','Arial Narrow',Arial,sans-serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.2vw,48px)}
+h2{font-size:clamp(28px,3.2vw,38px);max-width:24em;margin-bottom:14px}
+h3{font-size:23px;margin:30px 0 8px}
+p,ul,ol,dl{margin:0 0 14px;max-width:76ch}
+li{margin-bottom:6px}
+a{color:inherit;text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--ev);outline-offset:2px}
+.band{padding:clamp(30px,4.5vw,60px) max(5vw,16px)}
+.in{max-width:1180px;margin:0 auto}
+.band+.band{border-top:1px solid var(--line)}
+nav{background:var(--bg);border-bottom:1px solid var(--line);z-index:5}
+nav .in{display:flex;align-items:center;gap:8px;padding:0 16px}
+nav .scroll{display:flex;gap:2px;flex:1}
+nav a{flex:none;padding:12px 10px;font-size:15px;text-decoration:none}
+nav a:hover{text-decoration:underline}
+@media(min-width:900px){nav{position:sticky;top:0}}
+button,.btn{font:600 15px/1.2 Barlow,Arial,sans-serif;color:var(--ink);background:var(--card);border:1.5px solid var(--ink);border-radius:8px;min-height:44px;padding:8px 14px;cursor:pointer;flex:none}
+button:hover{background:color-mix(in srgb,var(--card),var(--ink) 9%)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.seg>span{font-size:15px;color:var(--soft)}
+.sun{background:var(--sun);color:var(--sunink);padding-top:26px;padding-bottom:30px}
+.sun .lead{max-width:80ch;margin:8px 0 16px}
+.board{display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);gap:14px;color:var(--ink)}
+#court{display:block;width:100%;aspect-ratio:1;background:var(--dark);border-radius:6px}
+#court text{font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round}
+.card{background:var(--card);border-radius:6px;padding:14px 16px}
+.net{display:flex;flex-direction:column;gap:10px}
+.net h3,.card h3{margin:0;font-size:21px}
+.rw{display:grid;grid-template-columns:12em minmax(0,1fr) 9em;gap:1px 12px;margin-bottom:9px;align-items:center;font-size:15px;line-height:1.25}
+.net .g b{font-weight:500;font-variant-numeric:tabular-nums;white-space:pre}
+.cells{display:flex;gap:2px}
+.cells i{flex:1;max-width:16px;height:30px;background:var(--pane);position:relative;border-radius:2px;overflow:hidden}
+.cells i::after{content:"";position:absolute;left:0;right:0;background:var(--ink);top:var(--t,50%);height:var(--h,0%)}
+.out{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;border-top:1px solid var(--line);padding-top:10px;font-size:15px;line-height:1.3}
+.out strong{display:block;white-space:pre;font:600 24px/1.15 'Barlow Condensed',Arial,sans-serif;font-variant-numeric:tabular-nums}
+.time{grid-column:1/-1}
+.time .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:6px}
+.time output{font:600 24px/1 'Barlow Condensed',Arial,sans-serif;min-width:5.6em;font-variant-numeric:tabular-nums}
+#strip{display:block;width:100%;height:196px;touch-action:pan-y;cursor:pointer}
+#scrub{display:block;-webkit-appearance:none;appearance:none;background:none;height:32px;margin:0}
+#scrub::-webkit-slider-runnable-track{height:6px;background:var(--line);border-radius:3px}
+#scrub::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:var(--ink)}
+#scrub::-moz-range-track{height:6px;background:var(--line);border-radius:3px}
+#scrub::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:var(--ink)}
+svg text{font:14px Barlow,Arial,sans-serif;fill:var(--ink)}
+svg .s{fill:var(--soft)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 40px;align-items:start}
+.wide{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:24px 40px;align-items:start}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.35}
+th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:15px}
+.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sub td{font-weight:600;padding-top:16px}
+.scroll,pre{overflow-x:auto}
+.dot{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;flex:none}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px;margin-bottom:8px}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 32px;margin:22px 0 10px}
+.big strong{display:block;font:600 clamp(34px,4.4vw,52px)/1 'Barlow Condensed',Arial,sans-serif;white-space:nowrap}
+.code{margin:14px 0;background:var(--pane);border-radius:6px}
+.code figcaption{display:flex;flex-wrap:wrap;gap:2px 14px;padding:10px 14px 0;font-size:15px}
+pre{margin:0;padding:10px 14px 14px;font:13.5px/1.55 Consolas,'Cascadia Mono',Menlo,monospace}
+pre i{font-style:normal;color:var(--soft)}
+code{font:.9em Consolas,Menlo,monospace;overflow-wrap:anywhere}
+.arenas{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:8px 0}
+.arenas svg{display:block;width:100%;background:var(--dark);border-radius:4px}
+.blocks{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;margin:6px 0 4px}
+.blocks i{height:54px;border-radius:3px}
+.bl{display:grid;grid-template-columns:4fr 2fr 2fr;gap:3px;font-size:15px;line-height:1.3;margin-bottom:16px}
+.fig{position:relative;height:280px;margin:6px 0}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+#mx{display:grid;grid-template-columns:24px repeat(11,minmax(0,1fr));gap:2px;font-size:13px;max-width:560px;container-type:inline-size}
+#mx>*{aspect-ratio:1;display:grid;place-items:center;border-radius:2px;font-variant-numeric:tabular-nums}
+#mx .ax{color:var(--soft)}
+@container(max-width:430px){#mx .v span{display:none}}
+.bar{display:grid;grid-template-columns:5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:15px;margin-bottom:4px}
+.bar>div{display:flex;gap:2px;height:22px}
+.bar>div i{border-radius:2px;min-width:1px}
+.note{display:none;background:var(--sun);color:var(--sunink);border-radius:6px;padding:14px 18px;margin-top:22px}
+.notes .note{display:block}
+.note h3{margin:0 0 6px;font-size:21px}
+.note p,.note ul,.note dl{max-width:80ch;margin-bottom:8px}
+.note dt{font-weight:600}
+.note dd{margin:0 0 8px}
+video{display:block;width:100%;border-radius:6px;background:#10101a}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.35;padding:6px 10px;border-radius:6px;max-width:260px;white-space:pre-line;display:none}
+.cmd{display:flex;gap:10px;align-items:center;background:var(--pane);border-radius:6px;padding:6px 6px 6px 14px;margin-bottom:8px}
+.cmd code{flex:1}
+input[type=range].r{width:100%;max-width:420px;height:44px;accent-color:var(--ink)}
+@media(max-width:1000px){.wide{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}.board{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}.rw{grid-template-columns:minmax(0,1fr) auto;margin-bottom:5px}.rw .cells{grid-column:1/-1;order:3}.cells i{height:14px;max-width:22px}}
+@media(max-width:600px){body{font-size:16px}.board,.big{grid-template-columns:minmax(0,1fr)}.arenas{grid-template-columns:repeat(3,minmax(0,1fr))}.note{padding:12px}
+table{font-size:14px}.stack thead{display:none}.stack tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;color:var(--soft);font-size:13px}.stack td:first-child{font-weight:600}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])'))c.dataset.l=c.closest('table').rows[0].cells[c.cellIndex]?.textContent||''}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<nav><div class="in"><div class="scroll"><a href="#mac">Maç</a><a href="#ozet">Özet</a><a href="#oyun">Oyun</a><a href="#adim">Tek adım</a><a href="#ogrenme">Öğrenme</a><a href="#selfplay">Self-play</a><a href="#sonuc">Sonuçlar</a><a href="#sorun">Sorunlar</a><a href="#cikti">Çıktılar</a><a href="#kod">Kod</a><a href="#sinir">Sınırlar</a></div><button id="notes" aria-pressed="false">Konuşma notları</button></div></nav>
+
+<header class="band sun" id="mac"><div class="in">
+<h1>İki drone, ebelemeceyi birbirine karşı oynayarak öğreniyor</h1>
+<p class="lead">Aşağıda kayıtlı bir maç var: eğitimin son kovalayanı son kaçana karşı, eğitimde hiç kullanılmamış bir arenada. Sarı alan, seçilen drone'un o anda görebildiği yer.</p>
+<div class="board">
+<svg id="court" role="img" aria-label="Arenanın üstten görünüşü" viewBox="0 0 600 600"></svg>
+<div class="card net">
+<h3 id="nettitle">Kovalayanın ağına giren 33 sayı</h3>
+<div class="g" id="inputs"></div>
+<div class="out"><div>Ağın kararı: istenen hız (m/s)<strong id="cmd"></strong></div><div>Critic'in beklentisi (−1,5 kötü, +1 iyi)<strong id="val"></strong></div></div>
+</div>
+<div class="card time">
+<div class="row"><button id="play">Oynat</button><output id="clock"></output><div class="seg" id="games"></div><div class="seg" id="eyes"><span>Kimin gözünden</span></div><button id="slow" aria-pressed="false">Yavaş çekim</button></div>
+<svg id="strip" role="img" aria-label="Zamana göre yükseklik ve critic beklentisi"></svg>
+<input id="scrub" type="range" min="0" value="0" aria-label="Maç içinde zaman">
+</div></div>
+<aside class="note"><h3>Maç, 1 dk</h3><p>Maçı oynat: "Kırmızı kovalıyor, mavi kaçıyor. Dokunursa kırmızı, 20 saniye dayanırsa mavi kazanır. Nasıl oynayacaklarını kimse programlamadı." 1,9. saniyede durdur: sarı alan görebildiği yer, boş halka kaçanı son gördüğü yer.</p><p>Plan (10 dk): maç 1 · özet 1 · tek adım ve öğrenme 1,5 · self-play 1,5 · sonuçlar 2 · sorunlar 1,5 · sınırlar 1. Süre 5 dakikaya inerse: maç, özet, sonuçlar, ödül hilesi. Oyun, çıktılar ve kod bölümlerini atla, sorulursa aç.</p></aside>
+</div></header>
+
+<main>
+<section class="band" id="ozet"><div class="in">
+<h2>Engelli arenada iki tarafı da öğrenen 1'e 1 drone oyunu: bildiğimiz kadarıyla ilk</h2>
+<p>World Chase Tag (WCT), kovalayanın 20 saniye içinde kaçana dokunmaya çalıştığı bir spor. Bu projede sporun kurallarını iki simüle nano drone'a verdim. Kovalayan ve kaçan, pekiştirmeli öğrenmeyle (doğru cevabı değil, sadece maçın sonucunu bilerek) oynamayı öğreniyor.</p>
+<div class="big"><div><strong>%33 → %71</strong>Son kaçana karşı kovalayanın galibiyeti: self-play'den önce ve sonra</div><div><strong>%28 → %67</strong>Başlangıç kovalayanına karşı kaçanın galibiyeti: önce ve sonra</div><div><strong>10,9 milyar</strong>Dokuz son koşunun toplam oyun adımı; her koşu tek GPU'da 40–130 dakika</div></div>
+<p>İki oran da engelli arenada, eğitimde kullanılmamış düzenlerde ve üç ayrı eğitimin ortalaması.</p>
+<h3>En yakın çalışmalar ve fark</h3>
+<table class="stack"><thead><tr><th>Çalışma</th><th>Oyuncular</th><th>Engel</th><th>İki taraf da öğreniyor mu</th></tr></thead><tbody>
+<tr><td><a href="https://arxiv.org/abs/2506.02849">Sánchez Roncero vd.</a></td><td>1'e 1 drone</td><td>yok</td><td>evet</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2608.14135">AgilePE</a></td><td>1'e 1 drone</td><td>yok</td><td>evet</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2603.16279">Gavin vd.</a></td><td>1'e 1 drone</td><td>yok</td><td>evet</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2607.05939">Gavin ve Bronz</a></td><td>3'e 1 drone</td><td>yok</td><td>evet</td></tr>
+<tr><td><a href="https://doi.org/10.1109/LRA.2025.3583620">OPEN</a></td><td>3'e 1 drone</td><td>birkaç silindir</td><td>hayır, kaçan elle yazılmış program</td></tr>
+<tr><td><a href="https://doi.org/10.1038/s42256-024-00861-3">Han vd.</a></td><td>1'e 1 dört ayaklı robot</td><td>küçük çitler</td><td>evet</td></tr>
+<tr><td>Bu proje</td><td>1'e 1 drone</td><td>8–12 kutu ve silindir</td><td>evet</td></tr></tbody></table>
+<aside class="note"><h3>Özet, 1 dk</h3><p>"Engelli arenada iki tarafın da öğrendiği 1'e 1 drone oyunu; bildiğimiz kadarıyla ilk." İki sayıyı söyle: %33 → %71 ve %28 → %67. Tabloyu okuma.</p><dl><dt>Sorulursa: "ilk" olduğundan emin misin?</dt><dd>Hayır, o yüzden "bildiğimiz kadarıyla". İki tarafı da öğrenen drone çalışmalarının hepsi boş arenada.</dd></dl></aside>
+</div></section>
+
+<section class="band" id="oyun"><div class="in">
+<h2>Oyunun kuralları WCT'den, ölçüleri drone'a göre</h2>
+<div class="two"><div>
+<table><tbody>
+<tr><td>Arena</td><td>6 × 6 × 2 m, duvar, zemin ve tavan sınır</td></tr>
+<tr><td>Süre</td><td>20 s; saniyede 50 karar, 500 fizik adımı</td></tr>
+<tr><td>Ebeleme</td><td>merkezler arası 0,3 m'den az</td></tr>
+<tr><td>Çarpma</td><td>engele ya da sınıra değen kaybeder</td></tr>
+<tr><td>Hız</td><td>ikisi de en fazla 2 m/s; sonucu hız belirlemesin</td></tr>
+<tr><td>Görüş</td><td>her yöne, ama arada engel varsa rakip görünmez</td></tr>
+<tr><td>Başlangıç</td><td>karşı köşeler, yaklaşık 1 m yükseklik</td></tr></tbody></table>
+</div><div>
+<table><thead><tr><th>Maç nasıl bitti</th><th class="n">Kovalayan</th><th class="n">Kaçan</th></tr></thead><tbody>
+<tr><td>Ebeleme</td><td class="n">+1</td><td class="n">−1</td></tr><tr><td>20 saniye doldu</td><td class="n">−1</td><td class="n">+1</td></tr><tr><td>Kaçan çarptı</td><td class="n">+1</td><td class="n">−1,5</td></tr><tr><td>Kovalayan çarptı</td><td class="n">−1,5</td><td class="n">+1</td></tr><tr><td>İkisi aynı anda çarptı</td><td class="n">−1,5</td><td class="n">−1,5</td></tr></tbody></table>
+<p style="margin-top:12px">Başta yol göstersin diye iki küçük ipucu da var: kovalayan kapattığı her metre için 0,05, kaçan hayatta kaldığı her adım için 0,0005 alıyor. Kaçan bütün maç dayansa ipuçlarından en fazla 0,5 toplar; asıl sinyal maç sonu.</p>
+</div></div>
+<h3>Veri seti yok: veri, oynanan maçların kendisi</h3>
+<p>Hazır olan tek şey arenalar. Her koşu için 1000 rastgele düzen eğitim, 200 ayrı düzen test için üretiliyor. Kapalı cebi olan düzen atılıyor; yoksa kaçan oraya girip bedavaya kazanır ve ajan bu açığı taktik diye öğrenir. Aşağıda test düzenlerinden 12'si.</p>
+<div class="arenas" id="arenas"></div>
+<figure class="code" data-c="connected"></figure>
+<aside class="note"><h3>Atla</h3><p>Kurallar sorulursa: engele ya da sınıra değen kaybeder, ebeleme 0,3 m. Engeller şimdilik hep yerden tavana.</p></aside>
+</div></section>
+
+<section class="band" id="adim"><div class="in">
+<h2>Saniyede 50 kez: gözle, karar ver, uç, sonucu öğren</h2>
+<div class="wide"><div><h3>Gözle</h3><p>Her drone 33 sayı alıyor. Rakip engelin arkasındaysa gerçek yeri değil, son görüldüğü yer veriliyor; yanında "kaç saniyedir görmüyorum" bilgisi var. Çevreyi 18 ışınla ölçüyor: 16 yatay, bir yukarı, bir aşağı, en fazla 3 m.</p></div><figure class="code" data-c="observe"></figure></div>
+<div class="wide"><div><h3>Karar ver</h3><p>Aktör, 256 nöronluk iki gizli katmanı olan küçük bir ağ. Çıktısı üç eksende istenen hızın ortalaması. Eylem bu ortalamanın çevresinden rastgele çekiliyor; denemeler bu rastgelelikten doğuyor.</p></div><figure class="code" data-c="actor"></figure></div>
+<div class="wide"><div><h3>Uç</h3><p>Ağ motorları sürmüyor, "şu yöne şu hızla" diyor. Bu hız bir hedef noktayı ilerletiyor, Crazyflie'ın kendi kontrolcüsü o noktayı takip ediyor. Hedef drone'dan en fazla 0,1 m uzaklaşabiliyor; böylece geride kalan drone fazla hızlanamıyor. 2 m/s hızdan durmak 0,4 m sürüyor.</p></div><figure class="code" data-c="command"></figure></div>
+<div class="wide"><div><h3>Sonucu öğren</h3><p>Ortam her adımda oyunun bitip bitmediğine bakıyor. Aynı adımda hem ebeleme hem çarpma olursa ebeleme sayılıyor.</p></div><figure class="code" data-c="outcome"></figure></div>
+<aside class="note"><h3>Tek adım ve öğrenme, 1,5 dk</h3><p>"Saniyede 50 kez 33 sayı görüyor, bir hız seçiyor, maçın sonunda +1 ya da −1 alıyor." PPO tek cümle: "Beklenenden iyi çıkan hamleyi biraz daha sık yap, ama her turda az değiş." Kaydırıcıyla oynama, geç.</p><dl><dt>Sorulursa: neden doğrudan motor komutu değil?</dt><dd>Strateji katmanını öğretmek istedim; motor komutu sınırlılık olarak yazılı.</dd></dl></aside>
+</div></section>
+
+<section class="band" id="ogrenme"><div class="in">
+<h2>PPO: beklenenden iyi çıkan hamleyi daha sık yap, ama her turda az değiş</h2>
+<p>Denetimli öğrenmede her örneğin doğru cevabı vardır. Burada yok: elde sadece 1000 kararın sonunda gelen +1 ya da −1 var. Bu boşluğu ikinci bir ağ, critic dolduruyor. Critic "bu durumdan sonra ne beklerim" sorusunu cevaplıyor; bir hamlenin değeri, sonucun bu beklentiyi ne kadar aştığı. Buna avantaj deniyor.</p>
+<div class="wide"><div><h3>Avantajı hesapla (GAE)</h3><p>Her adımın sürprizi: alınan ödül, artı bir sonraki durumun değeri, eksi şimdiki tahmin. Avantaj bu sürprizlerin ileriye doğru azalan toplamı. Gelecek kovalayanda 0,995, kaçanda 0,998 ile indirimli: kaçanın ödülü 20 saniye sonra geldiği için daha uzağı görmeli.</p></div><figure class="code" data-c="gae"></figure></div>
+<div class="wide"><div><h3>Ağı güncelle</h3><p>Oran r, yeni ağın aynı hamleyi eskisine göre ne kadar daha olası bulduğu. r, 1 ± 0,2 aralığından çıkınca amaç fonksiyonu düzleşiyor: daha fazla itmenin kazancı kalmıyor.</p>
+<div class="fig" style="height:230px"><svg id="clip" role="img" aria-label="PPO kırpılmış amaç fonksiyonu"></svg></div>
+<label>Oran r: <b id="rv"></b><br><input id="r" class="r" type="range" min="0.5" max="1.5" step="0.01" value="1.35"></label><p id="rt"></p></div><figure class="code" data-c="loss"></figure></div>
+<table class="stack"><thead><tr><th>Bir eğitim turu</th><th>Değer</th></tr></thead><tbody>
+<tr><td>Oyna</td><td>16.384 arenada 64'er adım: yaklaşık 1 milyon karar</td></tr>
+<tr><td>Öğren</td><td>aynı veriyle 4 geçiş, her geçiş 8 parça; öğrenme oranı 0,0001</td></tr>
+<tr><td>Critic'in girdisi</td><td>57 sayı: aktörün 33'ü, artı rakibin gerçek yeri, hızı ve ışınları. Critic sadece eğitimde kullanıldığı için gizli bilgiyi görmesi hile değil (asimetrik critic)</td></tr>
+<tr><td>Ağlar</td><td>kovalayan ve kaçan için ayrı aktör ve ayrı critic</td></tr></tbody></table>
+<aside class="note"><h3>Sorulursa</h3><dl><dt>Neden PPO?</dt><dd>Eylem sürekli (DQN olmaz), rakip sürekli değişiyor (SAC'ın tekrar kullandığı eski maçlar yanıltır). Yakın çalışmaların çoğu da PPO kullanıyor.</dd></dl></aside>
+</div></section>
+
+<section class="band" id="selfplay"><div class="in">
+<h2>Self-play: bir taraf öğrenirken öbürü donuk, sonra sıra değişiyor</h2>
+<p>Önce iki temel ajan elle yazılmış rakiplere karşı eğitiliyor. Sonra 20 nesil boyunca taraflar sırayla öğreniyor. Her neslin sonunda öğrenenin bir kopyası kendi rolünün havuzuna ekleniyor. Bir nesilde oyunlar sekiz bloğa bölünüyor ve her blok başka bir rakiple oynuyor:</p>
+<div class="blocks" aria-hidden="true"><i style="background:var(--o4)"></i><i style="background:var(--o4)"></i><i style="background:var(--o4)"></i><i style="background:var(--o4)"></i><i style="background:var(--o3)"></i><i style="background:var(--o3)"></i><i style="background:var(--wall)"></i><i style="background:var(--wall)"></i></div>
+<div class="bl"><div>En son rakip, 4 blok</div><div>Havuzdan eski rakipler, 2 blok</div><div>Çapa: elle yazılmış, 2 blok</div></div>
+<div class="wide"><div><h3>Havuzdan seçim (PFSP)</h3><p>Öğrenenin bir rakibe karşı kazanma oranı x ise, o rakibin seçilme ağırlığı (1 − x)². Zorlandığı rakip daha sık geliyor.</p><h3>Çapa neden var</h3><p>Sadece öğrenilmiş rakiplerle oynayan ajan, basit rakipleri yenmeyi unutuyor. İki blok hep elle yazılmış programla oynayarak bunu sınırlıyor. "Çapa" benim verdiğim ad.</p></div><div><figure class="code" data-c="pfsp"></figure><figure class="code" data-c="opponent"></figure></div></div>
+<h3>Gerçek bir koşu, nesil nesil</h3>
+<p>Her sütun bir nesil: genişliği kaç adım sürdüğü, yüksekliği öğrenenin en son rakibe karşı kazanma oranı. Oran %60'ı geçince ya da 100 milyon adım dolunca sıra değişiyor. Oran, eğitimden ayrı 4096 kontrol maçıyla ölçülüyor.</p>
+<div class="seg" id="gensel"></div>
+<div class="key" style="margin-top:10px"><span><i class="dot" style="background:var(--o1)"></i>kovalayan öğreniyor</span><span><i class="dot" style="background:var(--o4)"></i>kaçan öğreniyor</span></div>
+<div class="fig"><svg id="gens" role="img" aria-label="Nesillere göre kazanma oranı"></svg></div>
+<p id="gentext"></p>
+<aside class="note"><h3>Self-play, 1,5 dk</h3><p>"Bir taraf öğrenirken öbürü donuk; %60'ı geçince sıra değişiyor." Sekiz bloğu göster, çapayı tek cümleyle anlat: "Sadece öğrenilmiş rakiplerle oynayan ajan, basit rakibi yenmeyi unutuyordu."</p><dl><dt>Sorulursa: kaçan %60'ı hiç geçmiyor, öğrenmiyor mu?</dt><dd>Öğreniyor. Kanıt aşağıdaki matris: yeni kaçanlar eski kovalayanlara karşı giderek daha çok kazanıyor.</dd></dl></aside>
+</div></section>
+
+<section class="band" id="sonuc"><div class="in">
+<h2>İki taraf da dokuz koşunun hepsinde gelişti</h2>
+<div class="wide"><div><p>Bir eğitimdeki her kovalayan sürümü, her kaçan sürümüyle görülmemiş arenalarda 256 maç yapıyor. 0 temel ajan, 10 son sürüm. Yukarı çıktıkça kovalayan, sağa gittikçe kaçan güçleniyor; taraflar bir döngüde dönseydi bu düzen bozulurdu.</p>
+<div class="seg" id="mxg"></div><div class="seg" id="mxs" style="margin-top:8px"></div>
+<p id="mxt" style="margin-top:14px" aria-live="polite"></p>
+<div class="key"><span><i class="dot" style="background:var(--o1)"></i>hep kovalayan kazanıyor</span><span><i class="dot" style="background:var(--pane);border:1px solid var(--soft)"></i>eşit</span><span><i class="dot" style="background:var(--o4)"></i>hep kaçan</span></div></div>
+<div><div id="mx" role="img" aria-label="Kovalayan ve kaçan sürümleri arasında kovalayanın kazanma yüzdesi"></div><p style="font-size:15px;color:var(--soft);margin-top:8px">Satır: kovalayan sürümü. Sütun: kaçan sürümü. Sayı: kovalayanın kazanma yüzdesi.</p></div></div>
+<h3>Son ajanların maçları nasıl bitiyor</h3>
+<p>Her satır ayrı bir eğitim (seed: rastgele sayıların başlangıcı); sondaki sayı kovalayanın kazandığı yüzde.</p>
+<div class="key" id="okey"></div><div id="bars"></div>
+<p>Engelli arenada sonuç üç eğitimde de birbirine yakın, boş arenada %46 ile %76 arasında. "Engeller kovalayana yarıyor" diyemiyorum: fark 9 puan ama belirsizliği de 9 puan. "Engeller sonucu daha tutarlı yapıyor" ise veriye bakınca fark ettiğim bir tahmin; üç koşu bunu göstermeye yetmez.</p>
+<h3>Ablasyon: havuz gerekli mi?</h3>
+<p>Engelli koşuları havuzsuz tekrarladım: havuzun iki bloğu da en son rakiple oynadı, başka hiçbir şey değişmedi. Çapa açıkken havuzun ek faydasını ölçemedim. Çapa yokken havuzun ne yapacağını test etmedim. Tablodaki ± üç eğitim arasındaki standart sapma.</p>
+<div class="scroll"><table id="res"></table></div>
+<h3>Çapa unutmayı önlüyor mu?</h3>
+<p>Boş arenada her sürümü elle yazılmış rakibe karşı oynattım; biri çapasız, biri çapalı, tek koşu. Çapalı koşuda iki rol de beceriyi korudu (o koşuda kaçanın rastgeleliğine alt sınır da var, yani kaçan için tek fark çapa değil). Ama üç eğitime bakınca kaçan için güvenilir değil: elle yazılmış kovalayan son kaçanı boş arenada eğitimine göre son nesildeki maçların %3, %57 ya da %17'sinde yakalıyor.</p>
+<div class="two"><div><b>Kovalayan: ebelediği maçlar (%)</b><div class="fig"><svg id="f1" role="img" aria-label="Kovalayanın elle yazılmış kaçana karşı ebeleme yüzdesi"></svg></div></div><div><b>Kaçan: 20 saniye dayandığı maçlar (%)</b><div class="fig"><svg id="f2" role="img" aria-label="Kaçanın elle yazılmış kovalayana karşı dayanma yüzdesi"></svg></div></div></div>
+<p>Bu test 40 saniyelik pencerede yarım kalan maçları saymıyor, o yüzden uzun maçlar eksik temsil ediliyor. Yönü güvenilir, kesin sayılar düzeltilmiş testten gelecek.</p>
+<h3>Ortaya çıkan taktikler</h3>
+<div class="two"><div><video controls muted playsinline preload="metadata" src="mac_engelli.mp4#t=3"></video><p style="margin-top:8px"><b>Engelli arena.</b> Drone'lar önce birbirini arıyor. Kovalayan yaklaşınca kaçan engeli siper olarak kullanmıyor; tipik bir yaklaşmada görüş hattı hiç kesilmiyor.</p></div><div><video controls muted playsinline preload="metadata" src="mac_bos.mp4#t=3"></video><p style="margin-top:8px"><b>Boş arena.</b> Kaçan neredeyse aynı noktada dikey daire çiziyor. Durmak için 0,4 m isteyen kovalayan ıskalayıp kendisi de dönmeye başlıyor.</p></div></div>
+<p>İncelediğim iki koşuda 0,5 m'den yakın yaklaşmaların boş arenada %84'ü, engelli arenada %60'ı ebelemeyle bitmedi.</p>
+<aside class="note"><h3>Sonuçlar, 2 dk</h3><p>Matrisi göster: "Yukarı çıktıkça kovalayan, sağa gittikçe kaçan güçleniyor; taraflar döngüde dönmüyor." Ablasyon tek cümle: "Çapa varken havuzun ek faydasını ölçemedim." Engeller: "Kovalayana yaradığını gösteremedim; fark belirsizlik kadar." Sonra boş arena videosunu oynat: dikey daire.</p><dl><dt>Sorulursa: üç seed yeter mi?</dt><dd>Az. Bu yüzden küçük farklardan sonuç çıkarmıyorum.</dd><dt>Havuz işe yaramıyorsa neden duruyor?</dt><dd>"İşe yaramıyor" demiyorum, "çapa varken ek faydasını ölçemedim" diyorum.</dd></dl></aside>
+</div></section>
+
+<section class="band" id="sorun"><div class="in">
+<h2>Kazanma oranı tek başına yanıltıyor: altı sorun ve çözümü</h2>
+<p>Sorunların çoğu kazanma oranında görünmüyordu. Maçların nasıl bittiğine bakınca ve havuz dışından bir rakiple test edince ortaya çıktı.</p>
+<table class="stack"><thead><tr><th>Ne gördüm</th><th>Neden</th><th>Çözüm</th><th>Koşu</th></tr></thead><tbody>
+<tr><td>Kovalayan %99,9 kazanıyor, ama tek bir ebeleme yok</td><td>Elle yazılmış kaçanı sallandırıp yere düşürüyor; kural bunu da galibiyet sayıyor (ödül hilesi)</td><td>Elle yazılmış rakip çarparsa ödül yok</td><td><code>ppo-chaser-empty-s0</code></td></tr>
+<tr><td>Engelli arenada kovalayan maçların üçte ikisinde çarpıyor, 1,2 milyar adım bunu değiştirmiyor</td><td>Eylem ortalaması sınırsız büyüyor; ortam hepsini aynı tam hıza kırpınca denemeler aynılaşıyor</td><td>Ortalamaya tanh sınırı</td><td><code>sp-faz1-s0</code></td></tr>
+<tr><td>Kaçan %71–87 kazanıyor görünüyor, gerçek oran %50 civarı</td><td>Maçlar aynı anda başladığı için 20 saniye sürenler aynı turda bitip fazla sayılıyor</td><td>Baştan sona oynanan ayrı kontrol maçları</td><td><code>sp-empty-fix-s0</code></td></tr>
+<tr><td>Kovalayan tek nesilde çöküyor: kendi çarpması %23'ten %95'e</td><td>İyi bir politika için fazla büyük PPO adımları</td><td>Öğrenme oranı üçte bire, başta ısınma</td><td><code>sp-faz1-fix2-s0</code></td></tr>
+<tr><td>Kaçanın kazanma oranı nesiller boyunca %35'ten %16'ya iniyor</td><td>Rastgeleliği (std) 0,03'e düşmüş; yeni hamle denemiyor</td><td>Std 0,2'den başlıyor, 0,1'in altına inemiyor</td><td><code>sp-faz1-lr1e4-s0</code></td></tr>
+<tr><td>Self-play sonrası kovalayan elle yazılmış kaçanı %99,6 yerine %55 yakalıyor</td><td>Unutma: sadece öğrenilmiş rakiplerle oynamış</td><td>Çapa blokları</td><td><code>sp-empty-lr1e4-s0</code></td></tr></tbody></table>
+<h3>Çöküş nasıl görünüyor</h3>
+<p>Aynı nesilde (8) kovalayanın çarparak kaybettiği maçların oranı. Öğrenme oranı küçültülen koşu 21 milyon adımda eşiği geçip nesli bitirdi.</p>
+<div class="fig"><svg id="col" role="img" aria-label="Çöküşten önce ve sonra çarpma oranı"></svg></div>
+<aside class="note"><h3>Sorunlar, 1,5 dk</h3><p>Sadece ilk satırı anlat: "Kovalayan %99,9 kazanıyordu ama hiç ebelemiyordu; kaçanı sallandırıp yere düşürmeyi öğrenmişti. Ajan istediğimi değil, ödüllendirdiğimi yaptı." Sonra çöküş grafiği: "Kazanma oranı tek başına yanıltıyor."</p></aside>
+</div></section>
+
+<section class="band" id="cikti"><div class="in">
+<h2>Bir eğitim satırı nasıl okunur</h2>
+<p>Engelli ana koşunun (<code>sp-faz1-anchor2-floor-s0</code>) son kontrol satırı:</p>
+<pre class="code">nesil 19 kontrol maçı (4096 maç, en son kovalayan_10'e karşı): kazanma %27.2 | ebeleme %66.9 süre doldu %16.6 kaçan çarptı %5.9 kovalayan çarptı %10.6 ikisi çarptı %0.0</pre>
+<table class="stack"><thead><tr><th>Parça</th><th>Anlamı</th></tr></thead><tbody>
+<tr><td>nesil 19</td><td>son nesil; tek sayılı nesillerde kaçan öğreniyor</td></tr>
+<tr><td>kazanma %27.2</td><td>kaçanın kazandıkları: süre doldu 16,6 + kovalayan çarptı 10,6</td></tr>
+<tr><td>ebeleme %66.9</td><td>kovalayanın dokunarak kazandıkları; kaçanın çarptığı 5,9 ile birlikte kovalayan %72,8</td></tr></tbody></table>
+<p style="margin-top:20px">Aynı nesilden bir eğitim satırının sonu:</p>
+<pre class="code">süre  9.4 s | std 0.10 kl 0.0029 clip %2 atlanan %0 | gaz: hız 0.65 kırpılan %26 düz %1 | … | çapa (scripted_chaser): ebeleme %27 süre %26</pre>
+<table class="stack"><thead><tr><th>Parça</th><th>Anlamı</th><th>Ne zaman şüphelenirim</th></tr></thead><tbody>
+<tr><td>std 0.10</td><td>denemelerin rastgeleliği; burada alt sınırda</td><td>sıfıra yaklaşırsa öğrenme durur</td></tr>
+<tr><td>kl 0.0029, clip %2</td><td>politika bu turda ne kadar değişti, örneklerin kaçı kırpmaya takıldı</td><td>çöken koşuda kl 0,05, clip %40 olmuştu</td></tr>
+<tr><td>gaz</td><td>istenen hız ve kaç eylemin hız sınırına takıldığı</td><td>hep tam gazsa doyma sorunu</td></tr>
+<tr><td>çapa</td><td>elle yazılmış rakibe karşı sonuç</td><td>kötüleşirse unutma</td></tr></tbody></table>
+<h3>Her koşunun klasöründe ne var</h3>
+<table class="stack"><thead><tr><th>Dosya</th><th>İçerik</th></tr></thead><tbody>
+<tr><td><code>config.json</code></td><td>koşunun bütün ayarları; aynı koşu bununla tekrarlanır</td></tr>
+<tr><td><code>train_log.txt</code>, <code>metrics.jsonl</code></td><td>okunur günlük ve her turun ham ölçümleri</td></tr>
+<tr><td><code>chaser_genXX.pkl</code>, <code>evader_genXX.pkl</code></td><td>her neslin sonundaki ağ ağırlıkları</td></tr>
+<tr><td><code>elo/elo.json</code></td><td>turnuva sonuçları ve puanlar</td></tr>
+<tr><td><code>vs_scripted*.json</code></td><td>elle yazılmış rakiplere karşı unutma testi (bazı koşularda)</td></tr></tbody></table>
+<p style="margin-top:14px">Bütün koşuların ayarı ve sonucu tek yerde: <a id="loglink">experiments/LOG.md</a>.</p>
+</div></section>
+
+<section class="band" id="kod"><div class="in">
+<h2>Kod: kurallardan değerlendirmeye, tek yönlü bir zincir</h2>
+<p>Her dosya kendinden öncekileri kullanıyor. Sırayla açarsan proje baştan sona okunuyor. Bağlantılar, sonuçların kaydedildiği sürüme gidiyor.</p>
+<div class="scroll"><table class="stack" id="files"></table></div>
+<h3>Görüş hattı</h3>
+<p>"Görüyor mu" sorusu tek bir geometri kontrolü: iki drone arasındaki doğru parçasını bir engel kesiyor mu?</p>
+<figure class="code" data-c="sight"></figure>
+<h3>Çalıştırma</h3>
+<p>Eğitim Colab'da GPU'da; aşağıdakiler bilgisayarda, depo kökünden PowerShell'de çalışıyor.</p>
+<div id="cmds"></div>
+<p>48 test var: geometri (ışın, görüş, çarpma), kurallar, arena üretimi, PPO ve self-play parçaları. Colab'daki her koşunun kendi notebook'u <code>notebooks/runs/</code> altında ve bir kod sürümüne sabitlenmiş.</p>
+<aside class="note"><h3>Atla, sorulursa aç</h3><p>Üç yer: <code>env.py</code> içinde <code>step</code> (oyun), <code>ppo.py</code> içinde <code>loss_fn</code> (öğrenme), <code>selfplay.py</code> ana döngüsü (nesiller).</p><dl><dt>Kodu kim yazdı?</dt><dd>Açıkça söyle: kodda ve analizde Claude Code yardımcı oldu; problemi, kuralları ve deneyleri sen seçtin, koşuları sen çalıştırdın. Makalenin teşekkür bölümünde de yazıyor.</dd></dl></aside>
+</div></section>
+
+<section class="band" id="sinir"><div class="in">
+<h2>Neyi göstermiyor, sırada ne var</h2>
+<div class="two"><div><h3 style="margin-top:0">Sınırlar</h3><ul>
+<li>Her şey simülasyonda. Konum bilgisi kusursuz; gerçek drone'da gürültü ve gecikme var.</li>
+<li>Zemin ve tavan yakınındaki hava etkisi büyük ihtimalle modellenmiyor. Dikey dairelerin alt kısmı için önemli olabilir.</li>
+<li>Koşul başına üç eğitim var ve üçü de aynı temel ajanlardan başlıyor.</li>
+<li>Bütün engeller yerden tavana; üstünden ya da altından geçme yok.</li>
+<li>Engelli arenada temel kaçan üç denemenin birinde hiç öğrenemedi. Ödülü çok geç geldiği için ilk keşif biraz şans işi.</li></ul></div>
+<div><h3 style="margin-top:0">Sıradaki işler</h3><ul>
+<li>Unutma testini yarım kalan maçları da sayacak şekilde düzeltip dokuz son koşuda tekrarlamak.</li>
+<li>Havuzlu ve havuzsuz ajanları birbirine karşı oynatmak; ablasyonun en doğrudan testi bu.</li>
+<li>Üstünden ve altından geçilen engellerle eğitim.</li>
+<li>4 sayfalık IEEE makalesini bitirmek.</li></ul></div></div>
+<h3>Yöntemin kaynakları</h3>
+<ul>
+<li>Oyun: <a href="https://www.worldchasetag.com/the-rulebook">World Chase Tag kural kitabı</a></li>
+<li>Öğrenme: <a href="https://arxiv.org/abs/1707.06347">PPO</a>, <a href="https://arxiv.org/abs/1506.02438">GAE</a>, <a href="https://doi.org/10.1038/s41586-019-1724-z">PFSP (AlphaStar)</a></li>
+<li>Simülatör: <a href="https://arxiv.org/abs/2606.01478">Crazyflow</a>, Crazyflie 2.1 Brushless modeliyle (43 g)</li></ul>
+<aside class="note"><h3>Sınırlar, 1 dk</h3><p>İlk maddeyi ve bir sonraki adımı söyle: "Her şey simülasyonda, konum bilgisi kusursuz. Sıradaki adım, üstünden ve altından geçilen engeller." Sonra soruları al.</p></aside>
+</div></section>
+</main>
+<div id="tip" role="status"></div>
+<script src="data.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),fmt=(v,d=1)=>v.toFixed(d).replace('.',',').replace('-','−'),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length,sd=a=>Math.sqrt(a.reduce((s,x)=>s+(x-mean(a))**2,0)/(a.length-1));
+const NAME=['kovalayan','kaçan'],COL=['var(--ch)','var(--ev)'],REPO='https://github.com/HasaNSaygili/DroneChaseTag/blob/'+DATA.commit+'/';
+const watch=(svg,draw)=>{const ro=new ResizeObserver(draw);ro.observe(svg);return draw};
+const seg=(box,items,on,first)=>{const bs=items.map(([v,t])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>pick(v);box.append(b);return b});const pick=v=>{items.forEach(([k],i)=>bs[i].setAttribute('aria-pressed',k===v));on(v)};pick(first);return pick};
+
+/* ---------- notes, tooltip, code ---------- */
+const setNotes=on=>{document.body.classList.toggle('notes',on);$('notes').setAttribute('aria-pressed',on);try{localStorage.setItem('drone-notes',on?'1':'0')}catch{}};
+let saved='0';try{saved=localStorage.getItem('drone-notes')}catch{}
+setNotes(saved==='1');
+$('notes').onclick=()=>setNotes(!document.body.classList.contains('notes'));
+const tip=$('tip');
+addEventListener('pointermove',e=>{const t=e.target.closest?.('[data-tip]');tip.style.display=t?'block':'none';if(!t)return;tip.textContent=t.dataset.tip;tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=(e.clientY+tip.offsetHeight+24>innerHeight?e.clientY-tip.offsetHeight-10:e.clientY+16)+'px'});
+for(const f of document.querySelectorAll('[data-c]')){const c=DATA.code[f.dataset.c];
+ f.innerHTML=`<figcaption><a href="${REPO+c.path}#L${c.a}-L${c.b}">${c.path.split('/').pop()}, satır ${c.a}–${c.b}</a></figcaption><pre>${c.text.split('\n').map(l=>{if(/^\s*("""|Işınla)/.test(l))return`<i>${esc(l)}</i>`;const k=l.search(/(^|\s)#\s/);return k<0?esc(l):esc(l.slice(0,k))+`<i>${esc(l.slice(k))}</i>`}).join('\n')}</pre>`}
+
+/* ---------- match replay ---------- */
+let G,frame=0,who=0,playing=false,last=0,acc=0,slow=false;
+const court=$('court'),strip=$('strip'),scrub=$('scrub');
+const P=(f,k)=>[G.pos[f*6+k*3]/10,600-G.pos[f*6+k*3+1]/10,G.pos[f*6+k*3+2]/1000];
+const cast=(x,y,a)=>{const dx=Math.cos(a)||1e-9,dy=Math.sin(a)||1e-9;let t=Math.min(((dx>0?600:0)-x)/dx,((dy>0?600:0)-y)/dy);
+ for(const [a0,b0,a1,b1] of G.layout.boxes){const u=[(a0*100-x)/dx,(a1*100-x)/dx],v=[(600-b0*100-y)/dy,(600-b1*100-y)/dy],i=Math.max(Math.min(...u),Math.min(...v)),o=Math.min(Math.max(...u),Math.max(...v));if(o>=i&&i>0&&i<t)t=i}
+ for(const [cx,cy,r] of G.layout.cyls){const ox=x-cx*100,oy=y-600+cy*100,b=ox*dx+oy*dy,q=b*b-ox*ox-oy*oy+r*r*1e4;if(q>0){const s=-b-Math.sqrt(q);if(s>0&&s<t)t=s}}
+ return[x+dx*t,y+dy*t,t]};
+const shapes=l=>l.boxes.map(([a,b,c,d])=>`<rect x="${a*100}" y="${600-d*100}" width="${(c-a)*100}" height="${(d-b)*100}"/>`).join('')+l.cyls.map(([x,y,r])=>`<circle cx="${x*100}" cy="${600-y*100}" r="${r*100}"/>`).join('');
+const drone=(x,y,c,o)=>`<g transform="translate(${x},${y})" opacity="${o}"><path d="M-9-9L9 9M9-9L-9 9" stroke="${c}" stroke-width="4"/>${[[-9,-9],[9,-9],[-9,9],[9,9]].map(([a,b])=>`<circle cx="${a}" cy="${b}" r="6.5" fill="var(--card)" stroke="${c}" stroke-width="3"/>`).join('')}<circle r="5" fill="${c}"/></g>`;
+const ROWS=[['Kendi konumum',0,3],['Kendi hızım',3,6],['Rakibe yön ve uzaklık',6,9],['Onu görüyor muyum',9,10],['Kaç saniyedir görmüyorum',10,11],['Rakibin hızı',11,14],['16 yatay ışın, yukarı, aşağı',14,32],['Kalan süre',32,33]];
+$('inputs').innerHTML=ROWS.map(([t,a,b],i)=>`<div class="rw"><span>${t}</span><div class="cells">${'<i></i>'.repeat(b-a)}</div><b id="n${i}"></b></div>`).join('');
+const cells=[...document.querySelectorAll('#inputs i')];
+function draw(){
+ const f=frame,me=P(f,who),op=P(f,1-who),vis=G.visible[f]==='1',o=G.obs.slice((f*2+who)*33,(f*2+who)*33+33).map(v=>v/100),fs=Math.round(15*600/Math.max(court.clientWidth,200));
+ const ang=[];for(let i=0;i<120;i++)ang.push(i*Math.PI/60);
+ for(const [a,b,c,d] of G.layout.boxes)for(const [x,y] of [[a,b],[a,d],[c,b],[c,d]]){const t=Math.atan2(600-y*100-me[1],x*100-me[0]);ang.push(t-1e-4,t,t+1e-4)}
+ for(const [x,y,r] of G.layout.cyls){const dx=x*100-me[0],dy=600-y*100-me[1],t=Math.atan2(dy,dx),w=Math.asin(Math.min(1,r*100/Math.hypot(dx,dy)));ang.push(t-w-1e-3,t-w+1e-3,t,t+w-1e-3,t+w+1e-3)}
+ const poly=ang.map(a=>(a+2*Math.PI)%(2*Math.PI)).sort((a,b)=>a-b).map(a=>cast(me[0],me[1],a).slice(0,2).map(v=>v.toFixed(1)).join()).join(' ');
+ const trail=k=>{let s='';for(let i=0;i<=f;i++){const p=P(i,k);s+=p[0].toFixed(1)+','+p[1].toFixed(1)+' '}return`<polyline points="${s}" fill="none" stroke="${COL[k]}" stroke-width="3" stroke-linejoin="round" opacity=".55"/>`};
+ let rays='';for(let i=0;i<16;i++){const a=-i*Math.PI/8,r=o[14+i]*300;rays+=`<path d="M${me[0]} ${me[1]}l${Math.cos(a)*r} ${Math.sin(a)*r}"/>`}
+ const seen=[me[0]+o[6]*600,me[1]-o[7]*600],v=[G.cmd[(f*2+who)*3],-G.cmd[(f*2+who)*3+1]].map(x=>x*.32);
+ const lab=(p,t)=>`<text x="${p[0]>440?p[0]-20:p[0]+20}" y="${p[1]<40?p[1]+34:p[1]-18}" text-anchor="${p[0]>440?'end':'start'}" style="font-size:${fs}px">${t}</text>`;
+ court.innerHTML=`<polygon points="${poly}" fill="var(--lit)"/><g stroke="${COL[who]}" stroke-width="1.4" opacity=".45">${rays}</g><g fill="var(--wall)">${shapes(G.layout)}</g>${trail(0)+trail(1)}<circle cx="${P(f,0)[0]}" cy="${P(f,0)[1]}" r="30" fill="none" stroke="var(--ch)" stroke-dasharray="5 5" stroke-width="2"/>`
+ +(vis?'':`<circle cx="${seen[0]}" cy="${seen[1]}" r="13" fill="none" stroke="${COL[1-who]}" stroke-width="4"/>${lab(seen,'son görülen yer')}`)+drone(op[0],op[1],COL[1-who],vis?1:.75)+lab(op,NAME[1-who]+(vis?'':', görünmüyor'))
+ +`<path d="M${me[0]} ${me[1]}l${v[0]} ${v[1]}" stroke="${COL[who]}" stroke-width="5" stroke-linecap="round"/>`+drone(me[0],me[1],COL[who],1)+(Math.hypot(me[0]-op[0],me[1]-op[1])>60?lab(me,NAME[who]):'');
+ o.forEach((x,i)=>{const h=Math.min(1,Math.abs(x))*50;cells[i].style.setProperty('--h',h+'%');cells[i].style.setProperty('--t',(x>0?50-h:50)+'%')});
+ const xyz=(i,s)=>s.map((k,j)=>fmt(o[i+j]*k)).join('  '),t=G.step[f]/50;
+ [`${fmt(me[0]/100)}  ${fmt(6-me[1]/100)}  ${fmt(me[2])} m`,xyz(3,[2,2,2])+' m/s',xyz(6,[6,6,6])+' m',o[9]?'evet':'hayır',o[9]?'0 s':fmt(o[10]*5)+' s',o[9]?xyz(11,[2,2,2])+' m/s':'bilinmiyor','en yakın '+fmt(Math.min(...o.slice(14,32))*3)+' m',fmt(20-t)+' s'].forEach((s,i)=>$('n'+i).textContent=s);
+ $('nettitle').textContent=(who?'Kaçanın':'Kovalayanın')+' ağına giren 33 sayı';
+ $('cmd').textContent=[0,1,2].map(i=>fmt(G.cmd[(f*2+who)*3+i]/100)).join('  ');$('val').textContent=fmt(G.value[f*2+who]/100,2);
+ $('clock').textContent=fmt(t)+' / '+fmt(G.seconds)+' s';scrub.value=f;const h=$('head');if(h)h.setAttribute('transform',`translate(${sx(f)},0)`)}
+const L=46,R=12;let sx=()=>0;
+function drawStrip(){const W=strip.clientWidth,H=196,n=G.step.length,e=G.step[n-1];if(!W)return;sx=f=>L+(W-L-R)*G.step[f]/e;
+ const hz=z=>98-z*40,vy=v=>190-(v+1.5)*24,line=(fn,c)=>`<polyline fill="none" stroke="${c}" stroke-width="2" points="${G.step.map((_,i)=>sx(i).toFixed(1)+','+fn(i).toFixed(1)).join(' ')}"/>`;
+ let hid='';for(let i=0;i<n;i++)if(G.visible[i]==='0'){let j=i;while(j<n-1&&G.visible[j+1]==='0')j++;hid+=`<rect x="${sx(i)}" y="18" width="${Math.max(1,sx(j)-sx(i))}" height="80" fill="var(--dark)" opacity=".6"/>`;i=j}
+ strip.innerHTML=`${hid}<text class="s" x="${L}" y="12">Yükseklik${G.hidden?' (gri: birbirlerini görmüyorlar)':''}</text><text class="s" x="${L-8}" y="103" text-anchor="end">0 m</text><text class="s" x="${L-8}" y="27" text-anchor="end">2</text><path d="M${L} 98H${W-R}M${L} ${vy(0)}H${W-R}" stroke="var(--line)"/>${line(i=>hz(P(i,0)[2]),'var(--ch)')+line(i=>hz(P(i,1)[2]),'var(--ev)')}<text class="s" x="${L}" y="124">Critic'in beklentisi</text><text class="s" x="${L-8}" y="${vy(1)+5}" text-anchor="end">+1</text><text class="s" x="${L-8}" y="${vy(0)+5}" text-anchor="end">0</text><text class="s" x="${L-8}" y="${vy(-1)+5}" text-anchor="end">−1</text>${line(i=>vy(G.value[i*2]/100),'var(--ch)')+line(i=>vy(G.value[i*2+1]/100),'var(--ev)')}<g id="head"><path d="M0 16V194" stroke="var(--ink)" stroke-width="2"/></g>`;
+ scrub.style.marginLeft=L-10+'px';scrub.style.width=W-L-R+20+'px';draw()}
+const stop=()=>{playing=false;$('play').textContent='Oynat'};
+const tick=now=>{if(!playing)return;acc+=Math.max(0,Math.min(now-last,200))*(slow?.25:1);last=now;const k=Math.floor(acc/40);if(k){acc-=k*40;frame=Math.min(frame+k,G.step.length-1);draw();if(frame===G.step.length-1)return stop()}requestAnimationFrame(tick)};
+$('play').onclick=()=>{if(playing)return stop();if(frame>=G.step.length-1)frame=0;playing=true;acc=0;last=performance.now();$('play').textContent='Durdur';requestAnimationFrame(tick)};
+$('slow').onclick=()=>{slow=!slow;$('slow').setAttribute('aria-pressed',slow)};
+scrub.oninput=()=>{stop();frame=+scrub.value;draw()};
+const seek=e=>{stop();const x=(e.clientX-strip.getBoundingClientRect().left-L)/(strip.clientWidth-L-R);frame=Math.round(Math.max(0,Math.min(1,x))*(G.step.length-1));draw()};
+strip.onpointerdown=seek;strip.onpointermove=e=>{if(e.buttons)seek(e)};
+const START=[47,60,330];
+seg($('games'),DATA.games.map((g,i)=>[i,(g.layout.boxes.length?'Engelli, ':'Boş, ')+fmt(g.seconds,0)+' s']),i=>{stop();G=DATA.games[i];frame=START[i];scrub.max=G.step.length-1;drawStrip()},0);
+seg($('eyes'),[[0,'Kovalayan'],[1,'Kaçan']],k=>{who=k;draw()},0);
+watch(strip,drawStrip);
+
+/* ---------- arenas ---------- */
+$('arenas').innerHTML=DATA.arenas.map(a=>`<svg viewBox="0 0 600 600" role="img" aria-label="${a.boxes.length+a.cyls.length} engelli düzen"><g fill="var(--wall)">${shapes(a)}</g></svg>`).join('');
+
+/* ---------- PPO clip ---------- */
+const drawClip=watch($('clip'),()=>{const s=$('clip'),W=s.clientWidth,H=s.clientHeight,r=+$('r').value,x=v=>50+(W-64)*(v-.5),y=v=>H-34-(H-56)*(v+1.6)/3.2,l=(v,A)=>Math.min(v*A,Math.max(.8,Math.min(1.2,v))*A),pts=A=>Array.from({length:101},(_,i)=>.5+i/100).map(v=>x(v)+','+y(l(v,A))).join(' ');
+ s.innerHTML=`<rect x="${x(.8)}" y="10" width="${x(1.2)-x(.8)}" height="${H-44}" fill="var(--pane)"/><path d="M50 ${y(0)}H${W-14}" stroke="var(--line)"/>${[[1,'var(--ink)','iyi hamle (avantaj +)',-12],[-1,'var(--soft)','kötü hamle (avantaj −)',-14]].map(([A,c,t,d])=>`<polyline fill="none" stroke="${c}" stroke-width="3" points="${pts(A)}"/><circle cx="${x(r)}" cy="${y(l(r,A))}" r="6" fill="${c}"/><text x="${x(.52)}" y="${y(l(A>0&&W<480?1.15:.52,A))+(A>0?-12:24)}">${t}</text>`).join('')}${[.5,.8,1,1.2,1.5].map(v=>`<text class="s" x="${x(v)}" y="${H-10}" text-anchor="middle">${fmt(v)}</text>`).join('')}<text class="s" x="42" y="${y(0)+5}" text-anchor="end">0</text>`});
+const clipText=()=>{const r=+$('r').value;$('rv').textContent=fmt(r,2);$('rt').textContent=r>1.2?'İyi hamle zaten yeterince artmış: kazanç düz, gradyan sıfır. Kötü hamle hâlâ geri itiliyor.':r<.8?'Kötü hamle yeterince azalmış: gradyan sıfır. İyi hamle hâlâ yukarı itiliyor.':'İzin verilen aralık: iki yöne de öğrenme sürüyor.';drawClip()};
+$('r').oninput=clipText;clipText();
+
+/* ---------- generations ---------- */
+let gr='obst';const GN={obst:'engelli',nopool:'engelli, havuzsuz',empty:'boş arena'};
+const drawGens=watch($('gens'),()=>{const s=$('gens'),W=s.clientWidth,H=s.clientHeight,g=DATA.runs[gr][0].gens,tot=g.reduce((a,b)=>a+b.steps,0),x=v=>40+(W-52)*v/tot,y=v=>H-30-(H-48)*v/100;let c=0,out='';
+ g.forEach((q,i)=>{const a=x(c)+1,b=x(c+=q.steps)-1;out+=`<rect x="${a}" y="${y(q.win)}" width="${b-a}" height="${y(0)-y(q.win)}" rx="2" fill="var(--o${q.role==='chaser'?1:4})" data-tip="${esc(`Nesil ${i}: ${q.role==='chaser'?'kovalayan':'kaçan'} öğreniyor\nKazanma: %${fmt(q.win)}\nSüre: ${q.steps} milyon adım`)}"/>`;if(b-a>34)out+=`<text x="${(a+b)/2}" y="${y(q.win)-6}" text-anchor="middle">${fmt(q.win,0)}</text>`});
+ s.innerHTML=[0,50,100].map(v=>`<path d="M40 ${y(v)}H${W-12}" stroke="var(--line)"/><text class="s" x="32" y="${y(v)+5}" text-anchor="end">${v}</text>`).join('')+out+`<path d="M40 ${y(60)}H${W-12}" stroke="var(--ink)" stroke-dasharray="5 4"/><text x="${W-12}" y="${y(60)-6}" text-anchor="end" style="paint-order:stroke;stroke:var(--bg);stroke-width:4px">${W<500?'':'eşik '}%60</text>`+[0,500,1000].filter(v=>v<tot).map(v=>`<text class="s" x="${x(v)}" y="${H-8}" text-anchor="${v?'middle':'start'}">${v}${v?'':' milyon adım'}</text>`).join('');
+ const e=g.filter(q=>q.role==='evader'),k=g.filter(q=>q.role==='chaser'),w=a=>a.filter(q=>q.win>=60).length;$('gentext').textContent=`Bu koşuda eşiği geçen nesiller: kovalayan ${w(k)} / 10, kaçan ${w(e)} / 10.`});
+seg($('gensel'),Object.entries(GN),v=>{gr=v;drawGens()},gr);
+
+/* ---------- matrix ---------- */
+let mg='obst',ms='m';const W=(g,s)=>s==='m'?DATA.runs[g][0].win.map((_,i)=>mean(DATA.runs[g].map(r=>r.win[i]))/10):DATA.runs[g][s].win.map(v=>v/10);
+const say=(i,j,v)=>`Kovalayan sürüm ${i}, kaçan sürüm ${j}\nKovalayanın galibiyeti: %${fmt(v)}`;
+const drawMx=()=>{const w=W(mg,ms);let h='';for(let i=10;i>=0;i--){h+=`<div class="ax">${i}</div>`;for(let j=0;j<11;j++){const v=w[i*11+j],p=Math.abs(v-50)*2;h+=`<div class="v" style="background:color-mix(in oklab,var(--pane),var(--o${v>50?1:4}) ${p}%);color:${p>80?'#fff':'var(--ink)'}" data-tip="${esc(say(i,j,v))}"><span>${fmt(v,0)}</span></div>`}}
+ $('mx').innerHTML=h+'<div class="ax"></div>'+[...Array(11).keys()].map(j=>`<div class="ax">${j}</div>`).join('');
+ $('mxt').textContent=`Köşeler: başlangıç kovalayanı son kaçana karşı %${fmt(w[10],0)}, son kovalayan aynı kaçana karşı %${fmt(w[120],0)} kazanıyor. Başlangıç kaçanı başlangıç kovalayanına karşı %${fmt(100-w[0],0)}, son kaçan aynı kovalayana karşı %${fmt(100-w[10],0)}.`};
+seg($('mxg'),Object.entries(GN),v=>{mg=v;drawMx()},mg);
+seg($('mxs'),[['m','3 eğitimin ortalaması'],[0,'seed 0'],[1,'seed 1'],[2,'seed 2']],v=>{ms=v;drawMx()},ms);
+
+/* ---------- outcomes, table ---------- */
+const OUT=[['ebeleme','ebeleme'],['kaçan çarptı','kaçan çarptı'],['kovalayan çarptı','kovalayan çarptı'],['süre doldu','20 s dayandı']];
+$('okey').innerHTML=OUT.map(([,t],i)=>`<span><i class="dot" style="background:var(--o${i+1})"></i>${t}</span>`).join('');
+$('bars').innerHTML=Object.entries(GN).map(([g,t])=>`<div style="font-weight:600;margin:10px 0 4px">${t[0].toLocaleUpperCase('tr')+t.slice(1)}</div>`+DATA.runs[g].map((r,s)=>{const e=r.gens[19].ends;return`<div class="bar"><span>seed ${s}</span><div>${OUT.map(([k,n],i)=>`<i style="width:${e[k]}%;background:var(--o${i+1})" data-tip="${n}: %${fmt(e[k])}"></i>`).join('')}</div><b class="n">%${fmt(e['ebeleme']+e['kaçan çarptı'],0)}</b></div>`}).join('')).join('');
+const cols=['obst','nopool','empty'],ms1=(f,d=0)=>cols.map(g=>{const v=DATA.runs[g].map(f);return`<td class="n">${fmt(mean(v),d)} ± ${fmt(sd(v),d)}</td>`}).join(''),c=(i,j)=>r=>r.win[i*11+j]/10;
+const old=r=>mean(r.win.slice(110,120))/10,oldc=r=>mean([...Array(10).keys()].map(i=>r.win[i*11+10]))/10;
+$('res').innerHTML='<thead><tr><th>Görülmemiş arenalarda</th><th class="n">Engelli</th><th class="n">Engelli, havuzsuz</th><th class="n">Boş</th></tr></thead><tbody><tr class="sub"><td colspan="4">Kovalayanın kazandığı maçlar (%)</td></tr>'
++[['Başlangıç kovalayanı, son kaçana karşı',c(0,10)],['Son kovalayan, son kaçana karşı',c(10,10)],['Son kovalayan, başlangıç kaçanına karşı',c(10,0)],['Son kovalayan, eski kaçanlara karşı',old],['Eski kovalayanlar, son kaçana karşı',oldc]].map(([t,f])=>`<tr><td>${t}</td>${ms1(f)}</tr>`).join('')
++'<tr class="sub"><td colspan="4">Başlangıca göre kazanılan Elo puanı</td></tr>'+[['Kovalayan','chaser'],['Kaçan','evader']].map(([t,k])=>`<tr><td>${t}</td>${ms1(r=>r.elo[k][10]-r.elo[k][0])}</tr>`).join('')+'</tbody>';
+
+/* ---------- line charts ---------- */
+const lines=(id,series,xs,xt,max)=>watch($(id),()=>{const s=$(id),W=s.clientWidth,H=s.clientHeight,r=118,x=v=>38+(W-38-r)*(v-xs[0])/(xs[1]-xs[0]),y=v=>H-32-(H-48)*v/100;
+ s.innerHTML=[0,50,100].map(v=>`<path d="M38 ${y(v)}H${W-r}" stroke="var(--line)"/><text class="s" x="30" y="${y(v)+5}" text-anchor="end">${v}</text>`).join('')+xt.map(([v,t])=>`<text class="s" x="${x(v)}" y="${H-8}" text-anchor="${v===xs[0]?'start':v===xs[1]?'end':'middle'}">${t}</text>`).join('')
+ +series.map(q=>{const e=q.p[q.p.length-1];return`<polyline fill="none" stroke="${q.c}" stroke-width="2.5" points="${q.p.map(p=>x(p[0])+','+y(p[1])).join(' ')}"/>${q.p.map(p=>`<circle cx="${x(p[0])}" cy="${y(p[1])}" r="${q.p.length<12?4:2}" fill="${q.c}"/><circle cx="${x(p[0])}" cy="${y(p[1])}" r="11" fill="transparent" data-tip="${esc(`${q.n}\n${q.u(p[0])}: %${fmt(p[1])}`)}"/>`).join('')}<text x="${x(e[0])+10}" y="${y(e[1])+(q.dy??5)}">${q.n} %${fmt(e[1],0)}</text>`}).join('')});
+const F=DATA.forget,ver=a=>a.map((v,i)=>[i,v]),u=i=>'sürüm '+i,vt=[[0,'sürüm 0'],[5,'5'],[10,'10']];
+for(const [id,k] of [['f1','chaser'],['f2','evader']])lines(id,[{n:'çapasız',c:'var(--soft)',p:ver(F.without[k]),u},{n:'çapalı',c:k==='chaser'?'var(--o1)':'var(--o4)',p:ver(F.anchor[k]),u}],[0,10],vt);
+const um=m=>fmt(m)+' milyon adım';
+lines('col',[{n:'önce',c:'var(--soft)',p:DATA.collapse.before,u:um},{n:'sonra',c:'var(--o1)',p:DATA.collapse.after,u:um}],[10.5,100.7],[[10.5,'10 milyon adım'],[60,'60'],[100.7,'100']]);
+
+/* ---------- code tour ---------- */
+$('loglink').href=REPO+'experiments/LOG.md';
+const FILES=[['rules','Bütün kural sabitleri ve ödül tablosu tek yerde'],['arenas','Rastgele arena üretimi, kapalı cep kontrolü; eğitimden önce bir kez, NumPy ile'],['geometry','Işın mesafesi, görüş hattı, çarpma; tek nokta için yazılı, JAX binlercesine çoğaltıyor'],['env','Crazyflow fiziği ve kurallar: gözlem, adım, ödül, yeniden başlatma'],['scripted','Elle yazılmış kovalayan (en kısa yol) ve OPEN\'ın kaçanı'],['ppo','Ağlar, avantaj hesabı, PPO kaybı, tek taraflı eğitim'],['selfplay','Nesiller, rakip havuzu, çapa, kontrol maçları'],['eval','Turnuva ve Bradley–Terry (Elo) puanları'],['play','Kayıt için ortak maç oynatma arayüzü'],['viewer','Kaydedilen maçı MuJoCo\'da 3 boyutlu gösterir']];
+$('files').innerHTML='<thead><tr><th>Dosya</th><th>Ne yapar</th><th class="n">Satır</th></tr></thead><tbody>'+FILES.map(([f,t])=>`<tr><td><a href="${REPO}src/chase_tag/${f}.py">${f}.py</a></td><td>${esc(t)}</td><td class="n">${DATA.lines[f+'.py']}</td></tr>`).join('')+'</tbody>';
+$('cmds').innerHTML=[['Testler','.venv\\Scripts\\python.exe -m pytest tests'],['Küçük self-play denemesi','.venv\\Scripts\\python.exe scripts/selfplay.py --name test --small'],['Son ajanların maçı, MuJoCo penceresinde','.venv\\Scripts\\python.exe scripts/watch_selfplay.py --run experiments/sp-faz1-anchor2-floor-s0 --live']].map(([t,k])=>`<div>${t}</div><div class="cmd"><code>${esc(k)}</code><button>Kopyala</button></div>`).join('');
+for(const b of $('cmds').querySelectorAll('button'))b.onclick=async()=>{try{await navigator.clipboard.writeText(b.previousElementSibling.textContent);b.textContent='Kopyalandı'}catch{const s=getSelection();s.selectAllChildren(b.previousElementSibling);b.textContent='Seçildi, Ctrl+C'}setTimeout(()=>b.textContent='Kopyala',2000)};
+}
+</script>
+</body>
+</html>
