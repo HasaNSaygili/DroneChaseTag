@@ -23,15 +23,16 @@
 \maketitle
 
 \begin{abstract}
-In World Chase Tag, a chaser has 20\,s to touch an evader on a course full of obstacles. We recreate this sport with two simulated nano drones and let both learn it from scratch: chaser and evader take turns improving by reinforcement learning against frozen copies of each other (self-play). Each drone sees its opponent only when no obstacle is in between, and hitting an obstacle or a wall loses the game. Both sides improve: in arenas never used for training, and averaged over three training runs, self-play raises the chaser's win rate against the final evader from 33 to 71\%, and the evader's win rate against the starting chaser from 28 to 67\%. We report the failures met on the way and how each was fixed. In an ablation, removing the pool of past opponents makes no measurable difference as long as a quarter of the games is played against a hand-written opponent. The evader's main defence is a vertical loop; it does not use obstacles as cover when the chaser is close.
+Video presentation: \url{https://youtu.be/C6Ri1ordDsg}.
+In World Chase Tag, a chaser has 20\,s to touch an evader on a course full of obstacles. I recreate this sport with two simulated nano drones and let both learn it from scratch: chaser and evader take turns improving by reinforcement learning against frozen copies of each other (self-play). Each drone sees its opponent only when no obstacle is in between, and hitting an obstacle or a wall loses the game. Both sides improve: in arenas never used for training, and averaged over three training runs, self-play raises the chaser's win rate against the final evader from 33 to 71\%, and the evader's win rate against the starting chaser from 28 to 67\%. Six things went wrong on the way, most of them invisible in the win rate; each is listed with its fix. In an ablation, removing the pool of past opponents makes no measurable difference as long as a quarter of the games is played against a hand-written opponent. The evader's main defence is a vertical loop; it does not use obstacles as cover when the chaser is close.
 \end{abstract}
 
 \section{Introduction}
 World Chase Tag (WCT) is a sport in which two athletes meet on a square course full of obstacles. The chaser has 20\,s to touch the evader, and only the evader can score, by surviving~\cite{wct}. Tactics matter as much as speed: cutting off the way, feinting, forcing the opponent into a corner.
 
-Can two drones learn this game by themselves? The task combines several difficulties. The players have opposite goals, and both keep changing while they learn. Each sees only part of the arena. The motion has inertia, so every decision has to be made early. The game is also a simplified version of a practical problem: catching an intruding drone inside a building.
+I wanted to know whether two drones can learn this game on their own. It is hard for several reasons. The players have opposite goals, and both keep changing while they learn. Each sees only part of the arena. The motion has inertia, so every decision has to be made early. The game is also a simplified version of a practical problem: catching an intruding drone inside a building.
 
-Existing work covers parts of it. Drones have learned to chase each other, but in empty arenas~\cite{kth,agilepe,gavin1,gavin2}. Obstacles were added with an evader that follows a fixed program~\cite{open}. Chase tag was played by legged robots with small hurdles~\cite{tencent}. To our knowledge, this is the first one-against-one drone game in which both sides learn among obstacles. We contribute:
+Existing work covers parts of it. Drones have learned to chase each other, but in empty arenas~\cite{kth,agilepe,gavin1,gavin2}. Obstacles were added with an evader that follows a fixed program~\cite{open}. Chase tag was played by legged robots with small hurdles~\cite{tencent}. As far as I know, this is the first one-against-one drone game in which both sides learn among obstacles. The contributions are:
 \begin{itemize}
 \item a simulated chase-tag game with the WCT rules, random obstacles and limited view that runs 16\,384 games at once on one GPU;
 \item a training recipe with which both roles improved in all nine final runs, together with the failures that shaped it;
@@ -42,9 +43,9 @@ Code, logs and trained networks are public.\footnote{\url{https://github.com/Has
 \section{Related Work}
 \textbf{Drone pursuit.} S\'anchez Roncero \emph{et al.}~\cite{kth} train a pursuer and an evader in stages, each stage against a population of earlier opponents, and fly the result on real 40\,g drones. AgilePE~\cite{agilepe} trains both sides with a limited camera view; the goal is to keep the opponent in sight, not to touch it. Gavin \emph{et al.} catch a drone with a net, one against one~\cite{gavin1} and three against one~\cite{gavin2}. All four use obstacle-free arenas, and two of them name clutter as future work~\cite{agilepe,gavin1}. OPEN~\cite{open} places a few cylinders in the arena, but its evader is a hand-written program and cannot find new tactics. Table~\ref{tab:related} summarizes the differences.
 
-\textbf{Chase tag.} Han \emph{et al.}~\cite{tencent} let legged robots play a chase-tag game with hurdles and a flag that swaps the roles, and rank the saved versions in an Elo tournament, as we do.
+\textbf{Chase tag.} Han \emph{et al.}~\cite{tencent} let legged robots play a chase-tag game with hurdles and a flag that swaps the roles, and rank the saved versions in an Elo tournament, as I do.
 
-\textbf{Self-play.} Competition alone can produce complex behaviour~\cite{bansal}, and richer arenas have led to more tactics in hide-and-seek~\cite{baker}. A known weakness is \emph{forgetting}: an agent that only meets the newest opponent may start to lose against older ones. The usual remedy is a pool of past versions from which difficult opponents are drawn more often (prioritized fictitious self-play, PFSP~\cite{alphastar}). For drones the evidence is mixed: \cite{kth} and~\cite{gavin2} report a benefit, whereas AgilePE~\cite{agilepe} finds training against the current opponent best at an equal budget. Our ablation adds a case in which a hand-written opponent is always present.
+\textbf{Self-play.} Competition alone can produce complex behaviour~\cite{bansal}, and richer arenas have led to more tactics in hide-and-seek~\cite{baker}. A known weakness is \emph{forgetting}: an agent that only meets the newest opponent may start to lose against older ones. The usual remedy is a pool of past versions from which difficult opponents are drawn more often (prioritized fictitious self-play, PFSP~\cite{alphastar}). For drones the evidence is mixed: \cite{kth} and~\cite{gavin2} report a benefit, whereas AgilePE~\cite{agilepe} finds training against the current opponent best at an equal budget. My ablation adds a case in which a hand-written opponent is always present.
 
 \begin{table}[t]
 \caption{Closest Prior Work (Drones Unless Noted)}
@@ -72,7 +73,7 @@ There is no dataset. The training data are the games themselves, played in simul
 
 \textbf{Rules.} The arena measures $6\times6\times2$\,m, and the drones start in opposite corners. The chaser wins when the distance between the drones falls below 0.3\,m, the evader when it survives 20\,s. A drone that touches an obstacle, a wall, the floor or the ceiling loses, like an athlete who leaves the course. Both drones have the same top speed of 2\,m/s, so speed alone cannot decide a game.
 
-\textbf{Arenas.} Each arena contains 8 to 12 boxes and cylinders of random size that reach from floor to ceiling. A layout is accepted only if a drone can reach every free place through passages at least 0.4\,m wide. We generate 1000 layouts per run for training and 200 others for testing. The \emph{empty arena} is the same game without obstacles and serves as a comparison.
+\textbf{Arenas.} Each arena contains 8 to 12 boxes and cylinders of random size that reach from floor to ceiling. A layout is accepted only if a drone can reach every free place through passages at least 0.4\,m wide. I generate 1000 layouts per run for training and 200 others for testing. The \emph{empty arena} is the same game without obstacles and serves as a comparison.
 
 \textbf{Simulator.} Crazyflow~\cite{crazyflow} simulates the 43\,g Crazyflie 2.1 Brushless at 500\,Hz, and the networks decide 50 times per second. Among obstacles, one training run plays about $1.2\times10^{9}$ steps, or 2.6 million games. A run takes between 40 and 130 minutes on one cloud GPU. The nine final runs add up to $1.1\times10^{10}$ steps.
 
@@ -90,17 +91,17 @@ There is no dataset. The training data are the games themselves, played in simul
 
 \textbf{Reward.} A win gives $+1$, a loss $-1$, and a loss by crashing $-1.5$. Two hints help early learning: 0.05 for each metre by which the chaser closes the distance, and 0.0005 for each step the evader survives.
 
-\textbf{Learning rule.} We use proximal policy optimization (PPO)~\cite{ppo}, which alternates between playing and learning. After each round of play, the advantage $\hat{A}$ tells how much better an action turned out than the critic had expected~\cite{gae}. Good actions are made more likely by maximizing
+\textbf{Learning rule.} I use proximal policy optimization (PPO)~\cite{ppo}, which alternates between playing and learning. After each round of play, the advantage $\hat{A}$ tells how much better an action turned out than the critic had expected~\cite{gae}. Good actions are made more likely by maximizing
 \begin{equation}
 \mathbb{E}\bigl[\min\bigl(r\hat{A},\,\mathrm{clip}(r,1-\epsilon,1+\epsilon)\hat{A}\bigr)\bigr],\quad r=\frac{\pi_{\mathrm{new}}(a|s)}{\pi_{\mathrm{old}}(a|s)},
 \end{equation}
 where the clipping with $\epsilon=0.2$ removes the gain from moving far away from the policy that played the games. One round is 64 steps in each of 16\,384 games, followed by four passes over this data in eight parts, with learning rate $10^{-4}$. The discount factor is 0.995 for the chaser and 0.998 for the evader, whose reward comes later. As in PureJaxRL~\cite{purejaxrl}, simulation and learning are compiled together and stay on the GPU.
 
-\textbf{Self-play.} We first train two \emph{base agents} against hand-written opponents: the scripted evader is the potential-field program of OPEN~\cite{open}, and the scripted chaser follows the shortest path to where it last saw the evader. Then the roles take turns. In each of 20 generations one side learns while its opponents are frozen, and a copy of the result joins the pool of its role. The parallel games are divided into eight blocks (Fig.~\ref{fig:method}b):
+\textbf{Self-play.} I first train two \emph{base agents} against hand-written opponents: the scripted evader is the potential-field program of OPEN~\cite{open}, and the scripted chaser follows the shortest path to where it last saw the evader. Then the roles take turns. In each of 20 generations one side learns while its opponents are frozen, and a copy of the result joins the pool of its role. The parallel games are divided into eight blocks (Fig.~\ref{fig:method}b):
 \begin{itemize}
 \item four blocks play the newest opponent;
 \item two blocks play opponents drawn from the pool with probability proportional to $(1-x)^2$, where $x$ is the learner's win rate against that opponent (PFSP);
-\item two blocks always play the hand-written opponent. We call this part the \emph{anchor}.
+\item two blocks always play the hand-written opponent. I call this part the \emph{anchor}.
 \end{itemize}
 A generation ends when the learner wins 60\% of 4096 separate control games against the newest opponent, or after $10^{8}$ steps.
 
@@ -114,7 +115,7 @@ A generation ends when the learner wins 60\% of 4096 separate control games agai
 \footnotesize
 \begin{tabular}{@{}p{0.385\textwidth}p{0.355\textwidth}p{0.2\textwidth}@{}}
 \toprule
-What we saw & Why & Fix \\
+What I saw & Why & Fix \\
 \midrule
 The chaser wins 99.9\% of the games without a single tag: it makes the scripted evader swing until it hits the floor. & A crash of the opponent is rewarded like a tag. & No reward when a scripted opponent crashes \\
 Among obstacles the chaser crashes in two of three games, and $10^{9}$ steps do not change this. & The mean action grows without limit; every tried action is cut to the same full speed, so trying teaches nothing. & Mean action bounded by $\tanh$ \\
@@ -127,7 +128,7 @@ After self-play the chaser tags the scripted evader in 55\% of the games instead
 \end{table*}
 
 \section{Experiments and Results}
-\textbf{Set-up.} Every condition is trained with three seeds, which change the arenas and all random choices; the base agents stay the same. Afterwards every version of the chaser plays every version of the evader in unseen arenas, 256 games per pair. From all pairs we fit one rating per version (Bradley--Terry model~\cite{bt}) on the Elo scale, where 200 points mean winning 76\% of the games. Ratings are compared only within a run. We report mean $\pm$ standard deviation over the seeds.
+\textbf{Set-up.} Every condition is trained with three seeds, which change the arenas and all random choices; the base agents stay the same. Afterwards every version of the chaser plays every version of the evader in unseen arenas, 256 games per pair. From all pairs I fit one rating per version (Bradley--Terry model~\cite{bt}) on the Elo scale, where 200 points mean winning 76\% of the games. Ratings are compared only within a run. I report mean $\pm$ standard deviation over the seeds.
 
 % sweep-base-empty; ppo-chaser-faz1-long + sweep-base-faz1; sweep-ent-chaser-faz1 (ent 0-0.002) and sweep-obs-chaser-faz1
 \textbf{Baselines.} In the empty arena the base chaser tags the scripted evader in 99.6\% of the games, and the base evader always survives the scripted chaser. Obstacles make learning much harder. With three seeds the chaser reaches 82, 78 and 83\% after $1.5\times10^{9}$ steps, but only 27--33\% with a third of that budget. Letting it see through the obstacles did not help at the small budget (22\%, one seed), so training time was the limit, not the hidden opponent. The evader survives 61 and 54\% of the games with two seeds and never learns with the third (1\%): its reward arrives only after 20\,s, and finding it is partly luck.
@@ -179,9 +180,9 @@ scripted chaser vs final evader & $32\pm4$ & $36\pm3$ & $26\pm28$ \\
 \label{fig:outcomes}
 \end{figure}
 
-\textbf{What do the obstacles change?} Fig.~\ref{fig:outcomes} shows how games between the final agents end. Among obstacles the chaser wins 67--73\% with every seed, in the empty arena between 46 and 76\%. On average the chaser does 9 points better among obstacles (13 in Table~\ref{tab:results}), but the standard error of this difference is about 9 points as well, so we cannot claim that obstacles favour either side. What differs is the spread: among obstacles the result hardly depends on the seed, in the empty arena it does. We noticed this only after seeing the data, and with three seeds it is a hypothesis, not a finding.
+\textbf{What do the obstacles change?} Fig.~\ref{fig:outcomes} shows how games between the final agents end. Among obstacles the chaser wins 67--73\% with every seed, in the empty arena between 46 and 76\%. On average the chaser does 9 points better among obstacles (13 in Table~\ref{tab:results}), but the standard error of this difference is about 9 points as well, so I cannot claim that obstacles favour either side. What differs is the spread: among obstacles the result hardly depends on the seed, in the empty arena it does. I noticed this only after seeing the data, and with three seeds it is a hypothesis, not a finding.
 
-\textbf{Ablation: is the pool needed?} We repeat the obstacle runs without the pool: its two blocks also play the newest opponent, and nothing else changes. The logs confirm that no past opponent was used, whereas with the pool 90--95\% of the updates contained one. For the chaser nothing changes (Table~\ref{tab:results}). The final evader is weaker against older chasers (they win 56 instead of 50\%), but this comes from one of the three seeds and is hardly larger than its standard error ($5.9\pm5.5$ points). Next to an anchor, the pool therefore adds nothing that we can measure. Whether it helps without an anchor remains open. This result is closer to AgilePE~\cite{agilepe} than to~\cite{kth,gavin2}.
+\textbf{Ablation: is the pool needed?} I repeat the obstacle runs without the pool: its two blocks also play the newest opponent, and nothing else changes. The logs confirm that no past opponent was used, whereas with the pool 90--95\% of the updates contained one. For the chaser nothing changes (Table~\ref{tab:results}). The final evader is weaker against older chasers (they win 56 instead of 50\%), but this comes from one of the three seeds and is hardly larger than its standard error ($5.9\pm5.5$ points). Next to an anchor, the pool therefore adds nothing that I can measure. Whether it helps without an anchor remains open. This result is closer to AgilePE~\cite{agilepe} than to~\cite{kth,gavin2}.
 
 % without anchor: forget-empty (sp-empty-lr1e4-s0). Known bias of vs_scripted.py: games still running at the end of the 40 s window are not counted (eksik.md).
 \textbf{Does the anchor stop forgetting?} For the chaser, yes. Without it, the tag rate against the scripted evader fell from 99.6 to 55\% in the empty arena (one seed, an earlier version of the recipe); with it, it ends at $96\pm5\%$, and among obstacles it drops only from 82 to 76\%. For the evader the anchor is not reliable. In the empty arena the scripted chaser tags the final evader in 3, 57 or 17\% of the games, depending on the seed. This test does not count games still running when its 40\,s window ends, so long games are under-represented and tag rates are somewhat too high; the comparison between runs is affected less than the absolute numbers.
@@ -194,7 +195,7 @@ scripted chaser vs final evader & $32\pm4$ & $36\pm3$ & $26\pm28$ \\
 \end{figure}
 
 % near-miss analysis: watch-sp-empty-anchor2-floor-s0, watch-sp-faz1-anchor2-floor-s0
-\textbf{Which tactics appear?} Fig.~\ref{fig:match} shows two typical situations. Among obstacles the drones first have to find each other; in game~(a) the evader is hidden 60\% of the time. Once the chaser is close, the evader does not use obstacles as cover: in the median approach the line of sight is never interrupted. Its main defence is a loop in a vertical plane, flown almost on the spot. The chaser, which needs 0.4\,m to brake, overshoots and starts to circle as well. In the two runs we analysed, 84\% of the approaches closer than 0.5\,m failed in the empty arena and 60\% among obstacles. Vertical escapes were also seen by Gavin \emph{et al.}~\cite{gavin1} in an empty arena.
+\textbf{Which tactics appear?} Fig.~\ref{fig:match} shows two typical situations. Among obstacles the drones first have to find each other; in game~(a) the evader is hidden 60\% of the time. Once the chaser is close, the evader does not use obstacles as cover: in the median approach the line of sight is never interrupted. Its main defence is a loop in a vertical plane, flown almost on the spot. The chaser, which needs 0.4\,m to brake, overshoots and starts to circle as well. In the two runs I analysed, 84\% of the approaches closer than 0.5\,m failed in the empty arena and 60\% among obstacles. Vertical escapes were also seen by Gavin \emph{et al.}~\cite{gavin1} in an empty arena.
 
 \section{Discussion and Limitations}
 The main practical lesson is that a win rate alone is misleading in self-play. A chaser with 99.9\% wins had never touched its opponent, and steadily rising Elo ratings hid that both sides had forgotten how to handle a simple opponent. Two habits exposed these problems: looking at how games end, and testing against an opponent from outside the pool.
@@ -202,7 +203,7 @@ The main practical lesson is that a win rate alone is misleading in self-play. A
 The results hold for simulation with perfect position sensing. Air effects near the floor and the ceiling, which matter for the low parts of the loops, are probably not modelled. Three seeds per condition are few, and all runs start from the same base agents. All obstacles reach from floor to ceiling, so they cannot be crossed above or below; other shapes are implemented but not trained yet. Velocity commands limit agility compared with direct thrust and rotation commands~\cite{gavin2}. Finally, agents trained with and without the pool have not yet played against each other.
 
 \section{Conclusion}
-Two simulated drones learned to play chase tag among obstacles by playing against each other. In every run both became clearly better than agents trained against hand-written opponents. With a fixed hand-written opponent in the training mix, we measured no extra benefit from a pool of past versions. The evader's best answer was vertical flight, not hiding. The next step is obstacles that can be crossed above or below, which would make real use of the third dimension.
+Two simulated drones learned to play chase tag among obstacles by playing against each other. In every run both became clearly better than agents trained against hand-written opponents. With a fixed hand-written opponent in the training mix, I measured no extra benefit from a pool of past versions. The evader's best answer was vertical flight, not hiding. The next step is obstacles that can be crossed above or below, which would make real use of the third dimension.
 
 % IEEE asks authors to disclose AI-generated content here. Adjust this text so that it matches what was really done.
 \section*{Acknowledgment}
